@@ -21,7 +21,7 @@ public class CarReflection2D : MonoBehaviour
         float halfHeight = bounds.size.y * 0.5f;
         int width = Mathf.Max(1, Mathf.RoundToInt(textureHeight * (bounds.size.x / Mathf.Max(halfHeight, 0.001f))));
 
-        reflectionTexture = new RenderTexture(width, textureHeight, 0, RenderTextureFormat.ARGB32);
+        reflectionTexture = new RenderTexture(width, textureHeight, 16, RenderTextureFormat.ARGB32);
         reflectionTexture.filterMode = FilterMode.Bilinear;
         reflectionTexture.wrapMode = TextureWrapMode.Clamp;
         reflectionTexture.Create();

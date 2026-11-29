@@ -31,6 +31,7 @@ public class CarSorting : MonoBehaviour
         defaultLayer = transform.root.gameObject.layer;
         Rebuild();
         ApplySceneState(SceneManager.GetActiveScene().name);
+        gameObject.AddComponent<CarCloneTrail>();
     }
 
     private void OnEnable()

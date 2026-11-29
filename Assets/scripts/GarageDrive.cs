@@ -12,7 +12,12 @@ public class GarageDrive : MonoBehaviour
     [SerializeField] private GameObject hudRoot;
     [SerializeField] private float hudFadeDuration = 0.5f;
     [SerializeField] private SceneLoader sceneLoader;
-    [SerializeField] private float transitionDelay = 2f;
+    [SerializeField] private float transitionDelay = 0.5f;
+    [SerializeField] private AudioClip engineStartClip;
+    [SerializeField] private float engineStartVolume = 1f;
+    [SerializeField] private Camera garageCamera;
+    [SerializeField] private float zoomInAmount = 0.8f;
+    [SerializeField] private float zoomInDuration = 1.0f;
 
     private bool started;
 
@@ -28,14 +33,43 @@ public class GarageDrive : MonoBehaviour
 
     public void StartDrive()
     {
-        if (started)
+        if (started || !CarUpgrade.IsCarUnlocked(CarUpgrade.SelectedCarIndex))
             return;
 
         started = true;
         EngineStarted = true;
+        PlayEngineStartSound();
         Destroy(garageCollisionEntry);
         StartCoroutine(FadeHud());
+        StartCoroutine(ZoomInCamera());
         StartCoroutine(TransitionToMainScene());
+    }
+
+    private IEnumerator ZoomInCamera()
+    {
+        float startSize = garageCamera.orthographicSize;
+        float targetSize = Mathf.Max(0.1f, startSize - zoomInAmount);
+        float elapsed = 0f;
+        float duration = Mathf.Max(zoomInDuration, 0.01f);
+
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            float ease = 1f - Mathf.Pow(1f - t, 3f);
+            garageCamera.orthographicSize = Mathf.Lerp(startSize, targetSize, ease);
+            yield return null;
+        }
+    }
+
+    private void PlayEngineStartSound()
+    {
+        GameObject soundObject = new GameObject("EngineStartSound");
+        DontDestroyOnLoad(soundObject);
+        AudioSource audioSource = soundObject.AddComponent<AudioSource>();
+        audioSource.spatialBlend = 0f;
+        audioSource.PlayOneShot(engineStartClip, engineStartVolume);
+        Destroy(soundObject, engineStartClip.length);
     }
 
     private IEnumerator TransitionToMainScene()

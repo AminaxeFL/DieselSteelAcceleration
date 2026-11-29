@@ -118,7 +118,9 @@ Shader "Diesel/SpriteRust"
             float HashWrap(float2 p)
             {
                 p = p - floor(p / HASH_WRAP) * HASH_WRAP;
-                return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453123);
+                p = frac(p * float2(123.34, 456.21));
+                p += dot(p, p + 45.32);
+                return frac(p.x * p.y);
             }
 
             float ValueNoise(float2 p)
@@ -143,7 +145,7 @@ Shader "Diesel/SpriteRust"
                 float freq = 1.0;
                 float total = 0.0;
 
-                for (int i = 0; i < 6; i++)
+                for (int i = 0; i < 2; i++)
                 {
                     if (i >= octaves)
                         break;
@@ -175,7 +177,7 @@ Shader "Diesel/SpriteRust"
                 float freq = 1.0;
                 float total = 0.0;
 
-                for (int i = 0; i < 6; i++)
+                for (int i = 0; i < 2; i++)
                 {
                     if (i >= octaves)
                         break;
@@ -203,6 +205,48 @@ Shader "Diesel/SpriteRust"
                     return 0.0;
 
                 return value / total;
+            }
+
+            float CrackVoronoi(float2 p)
+            {
+                float2 warp = float2(
+                    ValueNoise(p * 2.3 + 11.7) - 0.5,
+                    ValueNoise(p * 2.3 + 29.3) - 0.5
+                ) * 0.55;
+                p += warp;
+
+                float2 n = floor(p);
+                float2 f = frac(p);
+
+                float f1 = 8.0;
+                float f2 = 8.0;
+
+                for (int y = -1; y <= 1; y++)
+                {
+                    for (int x = -1; x <= 1; x++)
+                    {
+                        float2 g = float2((float)x, (float)y);
+                        float2 cell = n + g;
+                        float2 o = float2(
+                            HashWrap(cell + float2(13.1, 7.7)),
+                            HashWrap(cell + float2(37.3, 53.9))
+                        );
+                        float2 r = g + o - f;
+                        float d = dot(r, r);
+
+                        if (d < f1)
+                        {
+                            f2 = f1;
+                            f1 = d;
+                        }
+                        else if (d < f2)
+                        {
+                            f2 = d;
+                        }
+                    }
+                }
+
+                return sqrt(f2) - sqrt(f1);
             }
 
             float AlphaAt(float2 p)
@@ -270,6 +314,12 @@ Shader "Diesel/SpriteRust"
                 float depthLimit = min(clamp(_CrackDepth, 1.0, 6.0), 2.0);
                 float dist = depthLimit + 1.0;
 
+                float aXn0 = 0.0;
+                float aXp0 = 0.0;
+                float aYn0 = 0.0;
+                float aYp0 = 0.0;
+                bool hasEdgeTaps = false;
+
                 if (crackAmount > 0.001)
                 {
                     for (int j = 1; j <= 2; j++)
@@ -286,6 +336,15 @@ Shader "Diesel/SpriteRust"
                         float aYn = SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, uv - sy, 0).a;
                         float aYp = SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, uv + sy, 0).a;
 
+                        if (j == 1)
+                        {
+                            aXn0 = aXn;
+                            aXp0 = aXp;
+                            aYn0 = aYn;
+                            aYp0 = aYp;
+                            hasEdgeTaps = true;
+                        }
+
                         float mn = min(min(aXn, aXp), min(aYn, aYp));
 
                         if (mn < 1.0)
@@ -300,18 +359,18 @@ Shader "Diesel/SpriteRust"
                 float core = 0.0;
                 float halo = 0.0;
 
-                if (crackAmount > 0.0 && band > 0.0)
+                if (crackAmount > 0.0 && (band > 0.0 || crackAmount > 0.15))
                 {
                     float crackScale = max(_CrackScale, 0.001);
-                    float crackNoise = RidgedFbm(noiseUV / crackScale + 31.7, octaves);
-                    float gate = HashWrap(floor(noiseUV / crackScale) + 7.3);
-                    float present = step(gate, crackAmount);
-                    float w = clamp(_CrackWidth, 0.01, 0.6);
+                    float2 crackUV = noiseUV / (crackScale * 2.5) + 31.7;
+                    float edgeDist = CrackVoronoi(crackUV);
+                    float presenceNoise = ValueNoise(crackUV * 0.45 + 7.3);
+                    float present = smoothstep(1.0 - crackAmount - 0.1, 1.0 - crackAmount + 0.1, presenceNoise);
+                    float w = clamp(_CrackWidth, 0.01, 0.6) * 0.35;
 
-                    core = step(1.0 - w, crackNoise) * band * present;
-
-                    float wWide = min(w * 3.0, 0.9);
-                    halo = saturate((crackNoise - (1.0 - wWide)) / max(wWide, 0.001)) * band * present;
+                    float surfaceFactor = lerp(0.55, 1.0, band);
+                    core = (1.0 - smoothstep(0.0, w * 0.45, edgeDist)) * band * present;
+                    halo = (1.0 - smoothstep(0.0, w * 1.4, edgeDist)) * present * surfaceFactor;
                 }
 
                 half alpha = base.a * input.color.a;
@@ -344,10 +403,13 @@ Shader "Diesel/SpriteRust"
 
                 if (_Bevel > 0.001)
                 {
-                    float aXn0 = AlphaAt(uv - offX);
-                    float aXp0 = AlphaAt(uv + offX);
-                    float aYn0 = AlphaAt(uv - offY);
-                    float aYp0 = AlphaAt(uv + offY);
+                    if (!hasEdgeTaps)
+                    {
+                        aXn0 = AlphaAt(uv - offX);
+                        aXp0 = AlphaAt(uv + offX);
+                        aYn0 = AlphaAt(uv - offY);
+                        aYp0 = AlphaAt(uv + offY);
+                    }
 
                     float anyEdge = (1.0 - min(min(aXn0, aXp0), min(aYn0, aYp0))) * base.a;
 

@@ -62,6 +62,22 @@ public class CarShade : MonoBehaviour
         registryVersion++;
     }
 
+    public void SetPartBaseColor(SpriteRenderer targetRenderer, Color color)
+    {
+        for (int i = 0; i < parts.Count; i++)
+        {
+            if (parts[i].renderer != targetRenderer)
+                continue;
+
+            Part p = parts[i];
+            p.baseColor = color;
+            parts[i] = p;
+            break;
+        }
+
+        targetRenderer.color = color;
+    }
+
     private void CollectParts(Transform chassis)
     {
         parts.Clear();

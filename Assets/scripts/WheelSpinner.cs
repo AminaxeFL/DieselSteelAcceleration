@@ -125,6 +125,21 @@ public class WheelSpinner : MonoBehaviour
     private void FixedUpdate()
     {
         bool inGarage = SceneManager.GetActiveScene().name == "garageScene" && !GarageDrive.EngineStarted;
+        if (inGarage)
+        {
+            targetMotorSpeed = 0f;
+            currentMotorSpeed = 0f;
+            body.linearVelocity = new Vector2(0f, body.linearVelocity.y);
+
+            for (int i = 0; i < joints.Length; i++)
+            {
+                SetMotor(joints[i], 0f, float.PositiveInfinity);
+                joints[i].connectedBody.angularVelocity = 0f;
+            }
+
+            return;
+        }
+
         int grounded = CountGrounded();
         bool airStop = grounded < 2;
         bool hasFuel = fuel > 0f;

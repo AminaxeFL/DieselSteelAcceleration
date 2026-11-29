@@ -1029,10 +1029,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CarSorting
   depthOrder: -1000
+  mainDepthOrder: -1000
+  garageDepthOrder: 0
   wheelDepthOffset: -1
   helm: {fileID: 44964522893888308}
   neck: {fileID: 357647529303913005}
-  helmDepthOffset: 0
+  helmDepthOffset: -2
   neckDepthOffset: 1
   springRight: {fileID: 7079569606404393533}
   springLeft: {fileID: 4354875314811603626}
@@ -1131,6 +1133,10 @@ MonoBehaviour:
   rustAtZero: 1
   crackAtZero: 1
   damageBias: 1
+  breakClip: {fileID: 8300000, guid: 3d2ad982785587d42a553e55e9ef88b5, type: 3}
+  breakSecretClip: {fileID: 8300000, guid: 5b310a73171bbd347b2b037788ff0f88, type: 3}
+  secretChance: 0.05
+  breakVolume: 1
 --- !u!114 &5098575060318437884
 MonoBehaviour:
   m_ObjectHideFlags: 0

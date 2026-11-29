@@ -153,7 +153,7 @@ Transform:
   m_GameObject: {fileID: 1035358715800940769}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -0.35, y: -0.14, z: 999}
+  m_LocalPosition: {x: -0.35, y: -0.14, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -318,7 +318,7 @@ Transform:
   m_GameObject: {fileID: 1712483672621975524}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 1000}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -514,8 +514,8 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 4294967295
   groundCheckDistance: 0.2
-  fuel: 100
-  maxFuel: 100
+  fuel: 50
+  maxFuel: 50
   fuelTime: 1
 --- !u!114 &3046325036303329678
 MonoBehaviour:
@@ -530,7 +530,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CarSorting
   depthOrder: -1000
-  wheelDepthOffset: -1
+  mainDepthOrder: -1000
+  garageDepthOrder: 0
+  wheelDepthOffset: 1
   helm: {fileID: 7700138681112746724}
   neck: {fileID: 6939923373804198521}
   helmDepthOffset: 0
@@ -632,6 +634,16 @@ MonoBehaviour:
   rustAtZero: 1
   crackAtZero: 1
   damageBias: 1
+  breakClip: {fileID: 8300000, guid: 3d2ad982785587d42a553e55e9ef88b5, type: 3}
+  breakSecretClip: {fileID: 8300000, guid: 5b310a73171bbd347b2b037788ff0f88, type: 3}
+  secretChance: 0.05
+  breakVolume: 1
+  hitstopDuration: 0.06
+  slowMoScale: 0.2
+  slowMoDuration: 1.6
+  slowMoRecoverTime: 0.6
+  wheelScatterImpulse: 6
+  chassisBreakImpulse: 160
 --- !u!114 &6141788909341210788
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1410,7 +1422,7 @@ Transform:
   m_GameObject: {fileID: 5177149057022665595}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0.35, y: -0.14, z: 999}
+  m_LocalPosition: {x: 0.35, y: -0.14, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

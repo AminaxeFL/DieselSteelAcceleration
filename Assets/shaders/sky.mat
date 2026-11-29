@@ -43,8 +43,8 @@ Material:
     m_Floats:
     - _BelowFade: 0.45
     - _Bevel: 0.62
-    - _CloudCoverage: 0.5
-    - _CloudDensity: 62
+    - _CloudCoverage: 0.65
+    - _CloudDensity: 6.9
     - _CloudDetail: 2.06
     - _CloudHeight: 0.38
     - _CloudScale: 1.57
@@ -55,13 +55,14 @@ Material:
     - _FadeStart: -8
     - _FarDarken: 1
     - _FillDark: 0.31
-    - _FillFreq: 300
+    - _FillFreq: 51.6
     - _FillLight: 1.65
     - _FillNoiseDriftY: 0
     - _FillNoiseSpeed: 0
     - _FillSteps: 16
-    - _FrontBase: 0.55
+    - _FrontBase: 0.57
     - _FrontHeight: 0.21
+    - _FrontHillAlpha: 0.37
     - _FrontRough: 0.4
     - _FrontScale: 1.8
     - _GrassDensity: 0.423
@@ -75,13 +76,14 @@ Material:
     - _GroundStrata: 6
     - _GroundStrataAmt: 0.25
     - _GroundTop: 0.14
+    - _HillAlpha: 0.51
     - _HillBevel: 0.03
     - _HillFadeDepth: 0.53
     - _HillFarHeight: -0.39
     - _HillFarRough: 0.3
     - _HillFarScale: 1.2
     - _HillFarSpeed: 0.15
-    - _HillNearHeight: 0.75
+    - _HillNearHeight: -0.2
     - _HillNearRough: -0.12
     - _HillNearScale: 0.58
     - _HillNearSpeed: 1.27
@@ -107,22 +109,23 @@ Material:
     - _RidgeDetailSeed: 1.7
     - _RidgeNoiseSpeed: 0
     - _SkyBands: 128
-    - _SunElevation: 0.6
+    - _SunElevation: 0.43
     - _SunGlow: 0.39
     - _SunGlowSize: 0.644
     - _SunIntensity: 3
     - _SunScreenScale: 0.9
-    - _SunSize: 0.063
+    - _SunSize: 0.091
     - _TerrainBase: 0.6
     - _TerrainPixel: 5.2
     - _TerrainSeed: 0
     - _TerrainSoft: 0.004
     - _TerrainSpeed: 0.02
+    - _TreeAlpha: 0.32
     - _TreeBevel: 0.72
-    - _TreeDark: 0.5
-    - _TreeDensity: 0.5
+    - _TreeDark: 0.47
+    - _TreeDensity: 0.59
     - _TreeHeight: 0.14
-    - _TreeOffset: -0.015
+    - _TreeOffset: -0.002
     - _TreeSectors: 53.4
     - _TreeSeed: 0
     - _TreeThick: 4.34

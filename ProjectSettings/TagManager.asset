@@ -48,6 +48,9 @@ TagManager:
   - name: forText
     uniqueID: 3979137755
     locked: 0
+  - name: fog
+    uniqueID: 327991189
+    locked: 0
   - name: blackScreen
     uniqueID: 618739325
     locked: 0

@@ -4,11 +4,11 @@ using UnityEngine;
 public class Money : MonoBehaviour
 {
     public static Money Instance { get; private set; }
-    public static float SavedBalance { get; private set; }
+    public static float SavedBalance { get; private set; } = 100f;
 
     private static bool hasSavedBalance;
 
-    public float startMoney = 0f;
+    public float startMoney = 100f;
 
     [SerializeField] private TMP_Text cashLabel;
     [SerializeField] private string cashPrefix = "CASH: ";
@@ -60,6 +60,16 @@ public class Money : MonoBehaviour
     {
         SavedBalance = amount;
         hasSavedBalance = true;
+    }
+
+    public static bool SpendSaved(float amount)
+    {
+        if (SavedBalance < amount)
+            return false;
+
+        SavedBalance -= amount;
+        hasSavedBalance = true;
+        return true;
     }
 
     private void RefreshLabel()

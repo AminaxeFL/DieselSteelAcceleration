@@ -112,9 +112,8 @@ Shader "Diesel/SpriteGraffiti"
 
             float FbmWall(float2 p)
             {
-                float n = ValueNoise(p) * 0.55;
-                n += ValueNoise(p * 2.13 + 7.1) * 0.30;
-                n += ValueNoise(p * 4.71 + 19.3) * 0.15;
+                float n = ValueNoise(p) * 0.65;
+                n += ValueNoise(p * 2.13 + 7.1) * 0.35;
                 return n;
             }
 
@@ -137,14 +136,13 @@ Shader "Diesel/SpriteGraffiti"
 
                 half4 center = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv);
 
-                static const float2 dirs[8] = {
-                    float2(1.0, 0.0), float2(-1.0, 0.0), float2(0.0, 1.0), float2(0.0, -1.0),
+                static const float2 dirs[4] = {
                     float2(0.707, 0.707), float2(-0.707, 0.707), float2(0.707, -0.707), float2(-0.707, -0.707)
                 };
 
                 half4 mistAccum = half4(0.0, 0.0, 0.0, 0.0);
                 float mistWeight = 0.0;
-                for (int i = 0; i < 8; i++)
+                for (int i = 0; i < 4; i++)
                 {
                     float jitter = 0.5 + 0.5 * Hash21(uv * _SprayNoiseScale + dirs[i] * 13.7);
                     float2 tapUV = saturate(uv + dirs[i] * (_MistSpread * jitter));
@@ -154,7 +152,7 @@ Shader "Diesel/SpriteGraffiti"
                 }
 
                 half3 mistRgb = mistWeight > 0.001 ? (mistAccum.rgb / mistWeight) : center.rgb;
-                float mistAlpha = (mistWeight / 8.0) * _MistStrength;
+                float mistAlpha = (mistWeight * 0.25) * _MistStrength;
 
                 float dripCol = floor(uv.x * _DripDensity);
                 float dripLocalX = frac(uv.x * _DripDensity) - 0.5;
@@ -195,9 +193,9 @@ Shader "Diesel/SpriteGraffiti"
 
                 half alpha = finalAlpha * _Color.a * input.color.a;
 
-                float wallDx = FbmWall((uv + float2(0.002, 0.0)) * _WallScale) - wallGrain;
-                float wallDy = FbmWall((uv + float2(0.0, 0.002)) * _WallScale) - wallGrain;
-                half3 wallNormal = normalize(half3(-wallDx * _WallNormalStrength * 30.0, -wallDy * _WallNormalStrength * 30.0, 1.0));
+                float wallDx = ddx(wallGrain);
+                float wallDy = ddy(wallGrain);
+                half3 wallNormal = normalize(half3(-wallDx * _WallNormalStrength * 12.0, -wallDy * _WallNormalStrength * 12.0, 1.0));
 
                 half4 maskTex = SAMPLE_TEXTURE2D(_MaskTex, sampler_MaskTex, uv);
                 half3 baseNormal = UnpackNormal(SAMPLE_TEXTURE2D(_NormalMap, sampler_NormalMap, uv));

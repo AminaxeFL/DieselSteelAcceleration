@@ -78,6 +78,7 @@ Shader "Diesel/VolumetricClouds"
         _HillNearSpeed   ("Общий множитель скорости холма", Float) = 1.0
         _HillNearRough   ("Изломы ближнего холма", Float) = 0.45
         _HillNearColor   ("Цвет ближнего холма", Color) = (0.28, 0.36, 0.34, 1)
+        _HillAlpha       ("Прозрачность ближнего холма", Range(0, 1)) = 1.0
 
         _TreeDensity   ("Плотность деревьев", Range(0, 1)) = 0.5
         _TreeSectors   ("Секторов деревьев", Range(8, 128)) = 48
@@ -85,6 +86,7 @@ Shader "Diesel/VolumetricClouds"
         _TreeHeight    ("Высота деревьев", Float) = 0.06
         _TreeWidth     ("Ширина деревьев", Float) = 0.6
         _TreeDark      ("Темнота силуэта", Range(0, 1)) = 0.5
+        _TreeAlpha     ("Прозрачность деревьев", Range(0, 1)) = 1.0
         _TreeSeed      ("Сид деревьев", Float) = 0.0
 
         _FrontBase     ("Базовая линия переднего холма", Float) = 0.22
@@ -92,6 +94,7 @@ Shader "Diesel/VolumetricClouds"
         _FrontScale    ("Масштаб переднего холма", Float) = 1.8
         _FrontRough    ("Изломы переднего холма", Float) = 0.4
         _FrontColor    ("Цвет переднего холма", Color) = (0.33, 0.40, 0.34, 1)
+        _FrontHillAlpha ("Прозрачность переднего холма", Range(0, 1)) = 1.0
         _ParallaxFront ("Параллакс переднего холма", Float) = 0.04
 
         [Range(0, 2)] _HillBevel ("Бевол холмов: сила", Float) = 0.4
@@ -195,6 +198,7 @@ Shader "Diesel/VolumetricClouds"
             float  _HillNearSpeed;
             float  _HillNearRough;
             half4  _HillNearColor;
+            float  _HillAlpha;
 
             float  _TreeDensity;
             float  _TreeSectors;
@@ -202,6 +206,7 @@ Shader "Diesel/VolumetricClouds"
             float  _TreeHeight;
             float  _TreeWidth;
             float  _TreeDark;
+            float  _TreeAlpha;
             float  _TreeSeed;
 
             float  _FrontBase;
@@ -209,6 +214,7 @@ Shader "Diesel/VolumetricClouds"
             float  _FrontScale;
             float  _FrontRough;
             half4  _FrontColor;
+            float  _FrontHillAlpha;
             float  _ParallaxFront;
 
             float  _HillBevel;
@@ -266,14 +272,12 @@ Shader "Diesel/VolumetricClouds"
 
             #define HASH_WRAP 65536.0
 
-            float2 hash2(float2 p)
+            float hash1(float2 p)
             {
                 p = p - floor(p / HASH_WRAP) * HASH_WRAP;
-
                 p = frac(p * float2(123.34, 456.21));
                 p += dot(p, p + 45.32);
-                p = frac(p * (p.yx + float2(9.1, 0.1)));
-                return p * 2.0 - 1.0;
+                return frac(p.x * p.y);
             }
 
             float noise(float2 p)
@@ -282,12 +286,12 @@ Shader "Diesel/VolumetricClouds"
                 float2 f = frac(p);
                 float2 u = f * f * (3.0 - 2.0 * f);
 
-                float a = dot(hash2(i), f);
-                float b = dot(hash2(i + float2(1.0, 0.0)), f - float2(1.0, 0.0));
-                float c = dot(hash2(i + float2(0.0, 1.0)), f - float2(0.0, 1.0));
-                float d = dot(hash2(i + float2(1.0, 1.0)), f - float2(1.0, 1.0));
+                float a = hash1(i);
+                float b = hash1(i + float2(1.0, 0.0));
+                float c = hash1(i + float2(0.0, 1.0));
+                float d = hash1(i + float2(1.0, 1.0));
 
-                return 0.5 + 0.5 * lerp(lerp(a, b, u.x), lerp(c, d, u.x), u.y);
+                return lerp(lerp(a, b, u.x), lerp(c, d, u.x), u.y);
             }
 
             float rnd(float seed)
@@ -356,6 +360,19 @@ Shader "Diesel/VolumetricClouds"
 
                 float d = smoothstep(_CloudCoverage, 1.0, n) * profile * _CloudDensity * fade;
                 return max(d, 0.0);
+            }
+
+            float cloudShadowDensity(float3 pos, float time, float seed)
+            {
+                float2 uv = pos.xz / _CloudScale;
+                uv += float2(time * _CloudSpeed * 0.08, time * _CloudSpeed * 0.03);
+                uv += ParallaxOffset(_ParallaxClouds);
+
+                float n = noise(uv + float2(rnd(seed * 311.7) * 12.0, rnd(seed * 183.3) * 12.0));
+                float h = (pos.y - _CloudHeight) / _CloudThickness;
+                float profile = smoothstep(0.0, 0.25, h) * (1.0 - smoothstep(0.7, 1.0, h));
+                float fade = 1.0 - smoothstep(_FadeStart, _FadeEnd, length(pos));
+                return max(smoothstep(_CloudCoverage, 1.0, n) * profile * _CloudDensity * fade, 0.0);
             }
 
             float sunVisibility(float3 sunDir, float time)
@@ -623,7 +640,7 @@ Shader "Diesel/VolumetricClouds"
                 float2 ftp = uv + frontPar;
                 float2 ftpx = SnapPixel(uv + frontPar, _TerrainPixel);
                 float frontLine = RidgeLine(ftp, _FrontBase, _FrontHeight, _FrontScale, _FrontRough, _TerrainSeed + 53.0, drift, row);
-                float frontMask = BelowLine(ftp.y, frontLine, 0.0);
+                float frontMask = BelowLine(ftp.y, frontLine, 0.0) * saturate(_FrontHillAlpha);
 
                 if (frontMask >= 1.0)
                 {
@@ -641,7 +658,7 @@ Shader "Diesel/VolumetricClouds"
                 float2 tp = uv + hillPar;
                 float2 tpx = SnapPixel(uv + hillPar, _TerrainPixel);
                 float nearLine = RidgeLine(tp, _TerrainBase, _HillNearHeight, _HillNearScale, _HillNearRough, _TerrainSeed + 9.0, drift, row);
-                float nearMask = BelowLine(tp.y, nearLine, 0.0);
+                float nearMask = BelowLine(tp.y, nearLine, 0.0) * saturate(_HillAlpha);
 
                 float3 col;
 
@@ -708,7 +725,7 @@ Shader "Diesel/VolumetricClouds"
                                 continue;
 
                             float3 lightPos = pos + sunDir * (_CloudThickness * 0.8);
-                            float lightDens = cloudDensity(lightPos, time, seed + 0.5);
+                            float lightDens = cloudShadowDensity(lightPos, time, seed + 0.5);
                             float light = exp(-lightDens * _LightScatter);
 
                             float3 ambient = lerp(_CloudBase.rgb, _CloudTop.rgb, light);
@@ -741,29 +758,33 @@ Shader "Diesel/VolumetricClouds"
                     col = float3(0.0, 0.0, 0.0);
                 }
 
-                // Near hill & trees
-                float nearLineXm = RidgeLine(tp + float2(-hth * px.x, 0.0), _TerrainBase, _HillNearHeight, _HillNearScale, _HillNearRough, _TerrainSeed + 9.0, drift, row);
-                float nearLineXp = RidgeLine(tp + float2(hth * px.x, 0.0), _TerrainBase, _HillNearHeight, _HillNearScale, _HillNearRough, _TerrainSeed + 9.0, drift, row);
-
-                float3 nearFill = HillFill(tpx, _HillNearColor.rgb, _HillNearScale * _FillFreq, _TerrainSeed + 31.0, fillX, fillY);
-                nearFill = FadeBelow(nearFill, tpx.y, nearLine, _HillFadeDepth) * nightTint;
+                float3 nearFill = float3(0.0, 0.0, 0.0);
+                if (nearMask > 0.0)
+                {
+                    nearFill = HillFill(tpx, _HillNearColor.rgb, _HillNearScale * _FillFreq, _TerrainSeed + 31.0, fillX, fillY);
+                    nearFill = FadeBelow(nearFill, tpx.y, nearLine, _HillFadeDepth) * nightTint;
+                }
 
                 // Tree rendering on sky and background
                 float maxTreeReach = _TerrainBase + _HillNearHeight * 0.6 + _TreeHeight * 1.5 + 0.1;
-                if (tpx.y <= maxTreeReach)
+                if (tpx.y <= maxTreeReach && _TreeAlpha > 0.001)
                 {
                     float treeMask = TreeMask(tpx, drift, row);
-                    if (treeMask > 0.0)
-                        col = lerp(col, nearFill * _TreeDark, treeMask);
+                    float treeAlpha = treeMask * saturate(_TreeAlpha);
+                    if (treeAlpha > 0.0)
+                    {
+                        float3 treeBase = nearMask > 0.0 ? nearFill : FadeBelow(HillFill(tpx, _HillNearColor.rgb, _HillNearScale * _FillFreq, _TerrainSeed + 31.0, fillX, fillY), tpx.y, nearLine, _HillFadeDepth) * nightTint;
+                        col = lerp(col, treeBase * _TreeDark, treeAlpha);
+                    }
 
-                    if (_TreeBevel > 0.001 && treeMask > 0.0)
+                    if (_TreeBevel > 0.001 && treeAlpha > 0.0)
                     {
                         float tth = max(_TreeThick, 1.0);
                         float qXm = 1.0 - TreeMask(tpx - float2(tth * px.x, 0.0), drift, row);
                         float qXp = 1.0 - TreeMask(tpx + float2(tth * px.x, 0.0), drift, row);
                         float qYm = 1.0 - TreeMask(tpx - float2(0.0, tth * px.y), drift, row);
                         float qYp = 1.0 - TreeMask(tpx + float2(0.0, tth * px.y), drift, row);
-                        float treeEdge = max(max(qXm, qXp), max(qYm, qYp)) * treeMask;
+                        float treeEdge = max(max(qXm, qXp), max(qYm, qYp)) * treeAlpha;
 
                         if (treeEdge > 0.0)
                         {
@@ -776,10 +797,14 @@ Shader "Diesel/VolumetricClouds"
                     }
                 }
 
-                nearFill += HillBevel(tp.y, hth * px.y, nearLine, nearLineXm, nearLineXp,
-                                      aspect, sunDir.xy, dayness, _HillBevel, _HillBevelColor.rgb);
-
-                col = lerp(col, nearFill, nearMask);
+                if (nearMask > 0.0)
+                {
+                    float nearLineXm = RidgeLine(tp + float2(-hth * px.x, 0.0), _TerrainBase, _HillNearHeight, _HillNearScale, _HillNearRough, _TerrainSeed + 9.0, drift, row);
+                    float nearLineXp = RidgeLine(tp + float2(hth * px.x, 0.0), _TerrainBase, _HillNearHeight, _HillNearScale, _HillNearRough, _TerrainSeed + 9.0, drift, row);
+                    nearFill += HillBevel(tp.y, hth * px.y, nearLine, nearLineXm, nearLineXp,
+                                          aspect, sunDir.xy, dayness, _HillBevel, _HillBevelColor.rgb);
+                    col = lerp(col, nearFill, nearMask);
+                }
 
                 // Front hill blending
                 if (frontMask > 0.0)

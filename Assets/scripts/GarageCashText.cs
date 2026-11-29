@@ -1,14 +1,19 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 public class GarageCashText : MonoBehaviour
 {
+    private static readonly Key[] SecretKeys = { Key.M, Key.O, Key.N, Key.E, Key.Y };
+
     [SerializeField] private TMP_Text cashGarageText;
     [SerializeField] private string cashPrefix = "CASH: ";
     [SerializeField] private bool useTestCash;
     [SerializeField] private float testCash = 1000f;
+    [SerializeField] private float secretCashAmount = 10000f;
 
     private int lastShown = int.MinValue;
+    private int secretIndex;
 
     private void Awake()
     {
@@ -33,7 +38,29 @@ public class GarageCashText : MonoBehaviour
 
     private void Update()
     {
+        CheckSecretCode();
         Refresh();
+    }
+
+    private void CheckSecretCode()
+    {
+        Keyboard keyboard = Keyboard.current;
+        if (!keyboard.anyKey.wasPressedThisFrame)
+            return;
+
+        if (keyboard[SecretKeys[secretIndex]].wasPressedThisFrame)
+        {
+            secretIndex++;
+            if (secretIndex >= SecretKeys.Length)
+            {
+                secretIndex = 0;
+                Money.SetSavedBalance(Money.SavedBalance + secretCashAmount);
+            }
+        }
+        else
+        {
+            secretIndex = keyboard[SecretKeys[0]].wasPressedThisFrame ? 1 : 0;
+        }
     }
 
     private void Refresh()

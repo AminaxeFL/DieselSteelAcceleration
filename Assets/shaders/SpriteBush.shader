@@ -165,23 +165,26 @@
                 return l * 2.0 - 1.0;
             }
 
+            float Hash1(float2 p)
+            {
+                p = p - floor(p / HASH_WRAP) * HASH_WRAP;
+                p = frac(p * float2(123.34, 456.21));
+                p += dot(p, p + 45.32);
+                return frac(p.x * p.y);
+            }
+
             float Noise(float2 p)
             {
-                float2 w = floor(p / HASH_WRAP);
-                float2 r = p - w * HASH_WRAP;
-
-                float2 i = floor(r);
-                float2 f = r - i;
+                float2 i = floor(p);
+                float2 f = frac(p);
                 float2 u = f * f * (3.0 - 2.0 * f);
 
-                float2 corner = i + w * HASH_WRAP;
+                float a = Hash1(i);
+                float b = Hash1(i + float2(1.0, 0.0));
+                float c = Hash1(i + float2(0.0, 1.0));
+                float d = Hash1(i + float2(1.0, 1.0));
 
-                float a = dot(Hash2(corner), f);
-                float b = dot(Hash2(corner + float2(1.0, 0.0)), f - float2(1.0, 0.0));
-                float c = dot(Hash2(corner + float2(0.0, 1.0)), f - float2(0.0, 1.0));
-                float d = dot(Hash2(corner + float2(1.0, 1.0)), f - float2(1.0, 1.0));
-
-                return 0.5 + 0.5 * lerp(lerp(a, b, u.x), lerp(c, d, u.x), u.y);
+                return lerp(lerp(a, b, u.x), lerp(c, d, u.x), u.y);
             }
 
             float Rnd(float seed)
@@ -295,7 +298,7 @@
 
                 float2 shape = p - 0.5;
                 float2 shapeDir = shape / max(length(shape), 1e-6);
-                float lump = Fbm(shapeDir * _BushLumpFreq, _Seed + 7.3, 2.0, 0.5);
+                float lump = _BushLumps > 0.001 ? Fbm(shapeDir * _BushLumpFreq, _Seed + 7.3, 2.0, 0.5) : 0.5;
 
                 float radiusShape = radiusBase * (1.0 + (lump - 0.5) * 2.0 * max(_BushLumps, 0.0));
                 float radius = radiusShape + HeightJitter(pid + float2(13.7, 7.1), blockPx) + edge * blockPx;
@@ -402,7 +405,7 @@
 
                 float2 shapeDir = shape / max(length(shape), 1e-6);
 
-                float lump = Fbm(shapeDir * _BushLumpFreq, _Seed + 7.3, 2.0, 0.5);
+                float lump = _BushLumps > 0.001 ? Fbm(shapeDir * _BushLumpFreq, _Seed + 7.3, 2.0, 0.5) : 0.5;
 
                 float radiusShape = radiusBase
                     * (1.0 + (lump - 0.5) * 2.0 * max(_BushLumps, 0.0));
@@ -418,23 +421,29 @@
 
                 if (nearEdge)
                 {
-                    float grain = Fbm(
-                        blockWs * float2(_NoiseScaleX, _NoiseScaleY),
-                        _Seed + 31.7,
-                        _NoiseOctaves,
-                        _NoiseGain
-                    );
+                    if (_EdgeNoise > 0.001)
+                    {
+                        float grain = Fbm(
+                            blockWs * float2(_NoiseScaleX, _NoiseScaleY),
+                            _Seed + 31.7,
+                            _NoiseOctaves,
+                            _NoiseGain
+                        );
 
-                    cut += (grain - 0.5) * max(_EdgeNoise, 0.0) * 4.0 * blockUvY;
-                    radius += (grain - 0.5) * max(_EdgeNoise, 0.0) * 4.0 * blockPx;
+                        cut += (grain - 0.5) * _EdgeNoise * 4.0 * blockUvY;
+                        radius += (grain - 0.5) * _EdgeNoise * 4.0 * blockPx;
+                    }
 
-                    float flutter = sin(
-                        _Time.y * max(_WindSpeed, 0.0) * 3.0
-                        + blockId.x * 2.1 + blockId.y * 1.7 + _Seed
-                    );
+                    if (_WindFlutter > 0.001)
+                    {
+                        float flutter = sin(
+                            _Time.y * max(_WindSpeed, 0.0) * 3.0
+                            + blockId.x * 2.1 + blockId.y * 1.7 + _Seed
+                        );
 
-                    cut += flutter * max(_WindFlutter, 0.0) * blockUvY;
-                    radius += flutter * max(_WindFlutter, 0.0) * blockPx;
+                        cut += flutter * _WindFlutter * blockUvY;
+                        radius += flutter * _WindFlutter * blockPx;
+                    }
                 }
 
                 if (dist > radius)

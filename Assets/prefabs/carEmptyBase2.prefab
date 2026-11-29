@@ -225,7 +225,7 @@ Transform:
   m_GameObject: {fileID: 3317320551292116578}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -0.024699941, y: 0.11, z: 0}
+  m_LocalPosition: {x: -0.0304, y: 0.073, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -334,7 +334,7 @@ HingeJoint2D:
   m_BreakTorque: Infinity
   m_BreakAction: 3
   m_AutoConfigureConnectedAnchor: 0
-  m_Anchor: {x: 0, y: -0.02}
+  m_Anchor: {x: -0.007899944, y: -0.030000014}
   m_ConnectedAnchor: {x: -0.0000000014682584, y: 0.020000001}
   m_UseConnectedAnchor: 1
   m_UseMotor: 0
@@ -760,7 +760,7 @@ Transform:
   m_GameObject: {fileID: 4568574921114741611}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -0.03259988, y: 0.059999984, z: 0}
+  m_LocalPosition: {x: -0.0383, y: 0.0239, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -869,7 +869,7 @@ HingeJoint2D:
   m_BreakAction: 3
   m_AutoConfigureConnectedAnchor: 0
   m_Anchor: {x: 0, y: -0.02}
-  m_ConnectedAnchor: {x: -0.032600008, y: 0.039999984}
+  m_ConnectedAnchor: {x: -0.0383, y: 0.0039000004}
   m_UseConnectedAnchor: 1
   m_UseMotor: 0
   m_Motor:
@@ -1360,8 +1360,8 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 4294967295
   groundCheckDistance: 0.2
-  fuel: 100
-  maxFuel: 100
+  fuel: 50
+  maxFuel: 50
   fuelTime: 1
 --- !u!114 &6382771642092426855
 MonoBehaviour:
@@ -1376,7 +1376,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CarSorting
   depthOrder: -1000
-  wheelDepthOffset: -1
+  mainDepthOrder: -1000
+  garageDepthOrder: 0
+  wheelDepthOffset: 1
   helm: {fileID: 166407205967335901}
   neck: {fileID: 7207152607323708100}
   helmDepthOffset: 0
@@ -1478,6 +1480,16 @@ MonoBehaviour:
   rustAtZero: 1
   crackAtZero: 1
   damageBias: 1
+  breakClip: {fileID: 8300000, guid: 3d2ad982785587d42a553e55e9ef88b5, type: 3}
+  breakSecretClip: {fileID: 8300000, guid: 5b310a73171bbd347b2b037788ff0f88, type: 3}
+  secretChance: 0.05
+  breakVolume: 1
+  hitstopDuration: 0.06
+  slowMoScale: 0.2
+  slowMoDuration: 1.6
+  slowMoRecoverTime: 0.6
+  wheelScatterImpulse: 6
+  chassisBreakImpulse: 160
 --- !u!114 &6299865938862110848
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -11,6 +11,7 @@ public class SpriteButton : MonoBehaviour
     [SerializeField] private float clickFlashDuration = 0.08f;
 
     public bool interactable = true;
+    public bool IsHovered => interactable && isHovered;
     public UnityEvent onClick;
     public UnityEvent onHold;
     public UnityEvent onUnhold;
@@ -75,6 +76,7 @@ public class SpriteButton : MonoBehaviour
             if (isHovered)
             {
                 clickTimer = clickFlashDuration;
+                ButtonClickSound.Play();
                 onClick.Invoke();
             }
         }
@@ -104,6 +106,12 @@ public class SpriteButton : MonoBehaviour
         Vector3 localPoint = transform.InverseTransformPoint(ray.GetPoint(distance));
         localPoint.z = boundsSprite.localBounds.center.z;
         return boundsSprite.localBounds.Contains(localPoint);
+    }
+
+    public void SetBaseColor(Color color)
+    {
+        for (int i = 0; i < baseColors.Length; i++)
+            baseColors[i] = color;
     }
 
     private void ApplyBrightness(float multiplier)

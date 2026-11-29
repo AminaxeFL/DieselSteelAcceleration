@@ -1,62 +1,83 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using UnityEngine.UI;
-using System.Collections;
 
 public class SceneLoader : MonoBehaviour
 {
-    [SerializeField] private Image _backgroundImage;
-    [SerializeField] private float _changeSceneCooldown;
-    private GameObject _player;
+    [SerializeField] private SpriteRenderer backgroundSprite;
+    [SerializeField] private float changeSceneCooldown;
+    [SerializeField] private AudioClip buttonClickClip;
+    [SerializeField] private AudioClip startClip;
+    [SerializeField] private float startClipDelay = 1f;
 
-    private bool _isNextScene = false;
-    private bool _isPreviousScene = false;
-    private int currentSceneIndex;
-
+    private GameObject player;
+    private bool isNextScene;
+    private bool isPreviousScene;
     private Color backgroundColor;
     private Scene currentScene;
 
     private void Start()
     {
-        _player = GameObject.FindGameObjectWithTag("Player");
-        backgroundColor = _backgroundImage.color;
+        ButtonClickSound.SetClip(buttonClickClip);
+        player = GameObject.FindGameObjectWithTag("Player");
+        backgroundColor = backgroundSprite.color;
         currentScene = SceneManager.GetActiveScene();
         StartCoroutine(StartChangeLoadScreen());
+
+        if (startClip)
+            StartCoroutine(PlayStartClip());
+    }
+
+    private IEnumerator PlayStartClip()
+    {
+        yield return new WaitForSeconds(startClipDelay);
+        AudioSource src = gameObject.AddComponent<AudioSource>();
+        src.spatialBlend = 0f;
+        src.playOnAwake = false;
+        src.PlayOneShot(startClip);
     }
 
     private void Update()
     {
-        float changeSpeed = 1f / _changeSceneCooldown;
+        float changeSpeed = 1f / changeSceneCooldown;
 
-        if (_isNextScene)
+        if (isNextScene)
         {
-
-            _backgroundImage.enabled = true;
-            backgroundColor.a += changeSpeed * Time.deltaTime;
-            backgroundColor.a = Mathf.Clamp01(backgroundColor.a);
-            _backgroundImage.color = backgroundColor;
-
+            backgroundSprite.enabled = true;
+            backgroundColor.a = Mathf.Clamp01(backgroundColor.a + changeSpeed * Time.deltaTime);
+            backgroundSprite.color = backgroundColor;
+            AudioListener.volume = 1f - backgroundColor.a;
         }
-        if (_isPreviousScene)
+
+        if (isPreviousScene)
         {
-
-            _backgroundImage.enabled = true;
-            backgroundColor.a -= changeSpeed * Time.deltaTime;
-            backgroundColor.a = Mathf.Clamp01(backgroundColor.a);
-            _backgroundImage.color = backgroundColor;
-
+            backgroundSprite.enabled = true;
+            backgroundColor.a = Mathf.Clamp01(backgroundColor.a - changeSpeed * Time.deltaTime);
+            backgroundSprite.color = backgroundColor;
+            AudioListener.volume = 1f - backgroundColor.a;
         }
     }
+
     public void NextScene()
     {
-        currentSceneIndex = currentScene.buildIndex;
-        StartCoroutine(ChangeBackground(true));
+        if (EngineLoop.ActiveCar)
+            EngineLoop.ActiveCar.FadeOut();
+
+        StartCoroutine(FadeOutAndLoad(currentScene.buildIndex + 1));
     }
 
     public void PerviousScene()
     {
-        currentSceneIndex = currentScene.buildIndex;
-        StartCoroutine(ChangeBackground(false));
+        if (EngineLoop.ActiveCar)
+            EngineLoop.ActiveCar.FadeOut();
+
+        if (currentScene.buildIndex != 0)
+            StartCoroutine(FadeOutAndLoad(currentScene.buildIndex - 1));
+    }
+
+    public void LoadGarageScene()
+    {
+        StartCoroutine(LoadSceneNamed("garageScene"));
     }
 
     public void LeaveGame()
@@ -64,45 +85,43 @@ public class SceneLoader : MonoBehaviour
         Application.Quit();
     }
 
-    IEnumerator ChangeBackground(bool isChange)
+    private IEnumerator LoadSceneNamed(string sceneName)
     {
-        if (isChange)
-        {
-            _isNextScene = true;
-            yield return new WaitForSeconds(_changeSceneCooldown);
-            _isNextScene = false;
-            backgroundColor.a = 1f;
-            _backgroundImage.color = backgroundColor;
-            yield return new WaitForSeconds(0.1f);
-            SceneManager.LoadScene(currentSceneIndex + 1);
-
-        }
-        if (!isChange)
-        {
-            _isNextScene = true;
-            yield return new WaitForSeconds(_changeSceneCooldown);
-            _isNextScene = false;
-            _backgroundImage.color = backgroundColor;
-            yield return new WaitForSeconds(0.1f);
-            if (currentSceneIndex != 0)
-            {
-                SceneManager.LoadScene(currentSceneIndex - 1);
-            }
-        }
+        yield return FadeOutRoutine();
+        SceneManager.LoadScene(sceneName);
     }
-    IEnumerator StartChangeLoadScreen()
+
+    private IEnumerator FadeOutAndLoad(int sceneIndex)
     {
-        _isPreviousScene = true;
-        if (currentScene.buildIndex == 0)
-        {
-            if (_player != null)
-            {
-                Destroy(_player);
-            }
-        }
-        
-        yield return new WaitForSeconds(_changeSceneCooldown);
-        _isPreviousScene = false;
-        _backgroundImage.enabled = false;
+        yield return FadeOutRoutine();
+        SceneManager.LoadScene(sceneIndex);
+    }
+
+    private IEnumerator FadeOutRoutine()
+    {
+        isNextScene = true;
+        yield return new WaitForSeconds(changeSceneCooldown);
+        isNextScene = false;
+        backgroundColor.a = 1f;
+        backgroundSprite.color = backgroundColor;
+        AudioListener.volume = 0f;
+        yield return new WaitForSeconds(0.1f);
+    }
+
+    private IEnumerator StartChangeLoadScreen()
+    {
+        backgroundColor.a = 1f;
+        backgroundSprite.color = backgroundColor;
+        backgroundSprite.enabled = true;
+        AudioListener.volume = 0f;
+        isPreviousScene = true;
+
+        if (currentScene.buildIndex == 0 && player)
+            Destroy(player);
+
+        yield return new WaitForSeconds(changeSceneCooldown);
+        isPreviousScene = false;
+        backgroundSprite.enabled = false;
+        AudioListener.volume = 1f;
     }
 }

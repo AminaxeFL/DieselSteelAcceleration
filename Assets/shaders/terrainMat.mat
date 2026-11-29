@@ -53,13 +53,13 @@ Material:
     - _GrassBlend: 0.25
     - _GrassDarken: 0.8
     - _GrassJitter: 0.3
-    - _GrassNoise: 1.5
+    - _GrassNoise: 1.22
     - _GrassOffset: 0
     - _GrassThickness: 0.2
-    - _NoiseAmount: 0.8
-    - _NoiseGain: 1.2
+    - _NoiseAmount: 0.48
+    - _NoiseGain: 2.42
     - _NoiseOctaves: 64
-    - _NoiseScale: 0.09
+    - _NoiseScale: 0.05
     - _NormalAmount: 1
     - _NormalScale: 0.09
     - _NormalStrength: 2

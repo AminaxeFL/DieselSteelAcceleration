@@ -2,6 +2,8 @@ using UnityEngine;
 
 public class CameraFollow : MonoBehaviour
 {
+    public static CameraFollow Instance { get; private set; }
+
     [SerializeField] private Transform target;
     [SerializeField] private Vector2 offset = new Vector2(0f, 0.7f);
     [SerializeField] private float frequency = 2.2f;
@@ -15,15 +17,38 @@ public class CameraFollow : MonoBehaviour
     [SerializeField] private float zoomSmoothTime = 0.35f;
     [SerializeField] private float rotationFollow = 0f;
     [SerializeField] private float rotationSmoothTime = 1.5f;
+    [SerializeField] private float introOffsetX = 15f;
+    [SerializeField] private float introOffsetY = 0f;
+    [SerializeField] private float introHoldTime = 0.6f;
+    [SerializeField] private float introBlendTime = 1f;
+    [SerializeField] private float introDownTime = 1.6f;
+    [SerializeField] private float introZoomIn = 1.5f;
+    [SerializeField] private float introZoomOutTime = 1.6f;
+    [SerializeField] private float defaultShakeAmount = 0.18f;
+    [SerializeField] private float defaultShakeDuration = 0.16f;
+    [SerializeField] private float epicShakeAmount = 0.65f;
+    [SerializeField] private float epicShakeDuration = 0.6f;
+    [SerializeField] private float epicZoomIn = 2.0f;
+    [SerializeField] private float epicTiltAngle = 7f;
+    [SerializeField] private float epicDuration = 2.2f;
 
     private Camera cam;
     private Rigidbody2D targetBody;
     private Vector2 velocity;
     private float sizeVelocity;
     private float rotationVelocity;
+    private float introTimer;
+    private float introStartY;
+    private float shakeTimer;
+    private float shakeDuration;
+    private float shakeAmount;
+    private Vector2 lastShakeOffset;
+    private float epicTimer;
+    private float epicTiltSign = 1f;
 
     private void Start()
     {
+        Instance = this;
         GameObject player = GameObject.FindGameObjectWithTag("Target");
         target = player.transform;
 
@@ -32,21 +57,54 @@ public class CameraFollow : MonoBehaviour
         if (baseSize <= 0f)
             baseSize = cam.orthographicSize;
 
+        cam.orthographicSize = Mathf.Max(0.1f, baseSize - introZoomIn);
         targetBody = target.GetComponent<Rigidbody2D>();
 
-        transform.position = DesiredPosition();
+        Vector2 startGoal = DesiredPosition();
+        introStartY = startGoal.y;
+        transform.position = startGoal + new Vector2(introOffsetX, introOffsetY);
         transform.rotation = Quaternion.Euler(0f, 0f, DesiredAngle());
     }
 
     private void LateUpdate()
     {
-        ApplyZoom();
-        ApplyRotation();
+        introTimer += Time.deltaTime;
+        float downT = Mathf.Clamp01(introTimer / Mathf.Max(introDownTime, 0.01f));
+        float yOffset = Mathf.SmoothStep(introOffsetY, 0f, downT);
 
-        Vector2 goal = DesiredPosition();
-        Vector2 deviation = (Vector2)transform.position - goal;
+        float zoomT = Mathf.Clamp01(introTimer / Mathf.Max(introZoomOutTime, 0.01f));
+        float zoomEase = 1f - Mathf.Pow(1f - zoomT, 3f);
+        float introZoomOffset = Mathf.Lerp(-introZoomIn, 0f, zoomEase);
 
-        float omega = frequency * 2f * Mathf.PI;
+        if (introTimer < introHoldTime)
+        {
+            cam.orthographicSize = Mathf.Max(0.1f, baseSize + introZoomOffset);
+            transform.position = new Vector3(transform.position.x, introStartY + yOffset, 0f);
+            return;
+        }
+
+        float blend = Mathf.Clamp01((introTimer - introHoldTime) / Mathf.Max(introBlendTime, 0.01f));
+        float activeFrequency = Mathf.Lerp(0.4f, frequency, Mathf.SmoothStep(0f, 1f, blend));
+
+        float epicZoomOffset = 0f;
+        float epicTilt = 0f;
+        if (epicTimer > 0f)
+        {
+            epicTimer = Mathf.Max(0f, epicTimer - Time.unscaledDeltaTime);
+            float epicT = 1f - epicTimer / Mathf.Max(epicDuration, 0.01f);
+            float bell = Mathf.Sin(epicT * Mathf.PI);
+            epicZoomOffset = -epicZoomIn * bell;
+            epicTilt = epicTiltAngle * epicTiltSign * bell;
+        }
+
+        ApplyZoom(introZoomOffset + epicZoomOffset);
+        ApplyRotation(epicTilt);
+
+        Vector2 goal = DesiredPosition() + Vector2.up * yOffset;
+        Vector2 unshakenPos = (Vector2)transform.position - lastShakeOffset;
+        Vector2 deviation = unshakenPos - goal;
+
+        float omega = activeFrequency * 2f * Mathf.PI;
         float decay = dampingRatio * omega;
         float w0Sq = omega * omega;
         float wd = Mathf.Sqrt(w0Sq - decay * decay);
@@ -63,20 +121,50 @@ public class CameraFollow : MonoBehaviour
         if (velocity.sqrMagnitude > maxSpeed * maxSpeed)
             velocity = velocity.normalized * maxSpeed;
 
-        transform.position = goal + offsetNow;
+        lastShakeOffset = UpdateShakeOffset();
+        transform.position = goal + offsetNow + lastShakeOffset;
     }
 
-    private void ApplyRotation()
+    public void Shake()
     {
-        if (rotationFollow <= 0f)
+        Shake(defaultShakeAmount, defaultShakeDuration);
+    }
+
+    public void Shake(float amount, float duration)
+    {
+        shakeAmount = amount;
+        shakeDuration = duration;
+        shakeTimer = duration;
+    }
+
+    public void TriggerEpicBreak()
+    {
+        epicTimer = epicDuration;
+        epicTiltSign = Random.value < 0.5f ? -1f : 1f;
+        Shake(epicShakeAmount, epicShakeDuration);
+    }
+
+    private Vector2 UpdateShakeOffset()
+    {
+        if (shakeTimer <= 0f)
+            return Vector2.zero;
+
+        shakeTimer -= Time.unscaledDeltaTime;
+        float t = Mathf.Clamp01(shakeTimer / Mathf.Max(shakeDuration, 0.01f));
+        return Random.insideUnitCircle * (shakeAmount * t);
+    }
+
+    private void ApplyRotation(float extraTilt)
+    {
+        if (rotationFollow <= 0f && Mathf.Abs(extraTilt) < 0.001f)
             return;
 
-        float wanted = DesiredAngle();
+        float wanted = DesiredAngle() + extraTilt;
 
         transform.rotation = Quaternion.Euler(
             0f,
             0f,
-            Mathf.SmoothDampAngle(transform.eulerAngles.z, wanted, ref rotationVelocity, rotationSmoothTime)
+            Mathf.SmoothDampAngle(transform.eulerAngles.z, wanted, ref rotationVelocity, rotationSmoothTime, float.PositiveInfinity, Time.unscaledDeltaTime)
         );
     }
 
@@ -85,16 +173,18 @@ public class CameraFollow : MonoBehaviour
         return Mathf.DeltaAngle(0f, target.eulerAngles.z) * rotationFollow;
     }
 
-    private void ApplyZoom()
+    private void ApplyZoom(float introZoomOffset)
     {
-        if (zoomOut <= 0f)
-            return;
+        float speedZoom = 0f;
+        if (zoomOut > 0f)
+        {
+            float speed = targetBody.linearVelocity.magnitude;
+            float t = Mathf.Clamp01(speed / Mathf.Max(zoomSpeed, 0.01f));
+            speedZoom = zoomOut * t;
+        }
 
-        float speed = targetBody.linearVelocity.magnitude;
-        float t = Mathf.Clamp01(speed / Mathf.Max(zoomSpeed, 0.01f));
-        float wanted = baseSize + zoomOut * t;
-
-        cam.orthographicSize = Mathf.SmoothDamp(cam.orthographicSize, wanted, ref sizeVelocity, zoomSmoothTime);
+        float wanted = Mathf.Max(0.1f, baseSize + speedZoom + introZoomOffset);
+        cam.orthographicSize = Mathf.SmoothDamp(cam.orthographicSize, wanted, ref sizeVelocity, zoomSmoothTime, float.PositiveInfinity, Time.unscaledDeltaTime);
     }
 
     private Vector2 DesiredPosition()
