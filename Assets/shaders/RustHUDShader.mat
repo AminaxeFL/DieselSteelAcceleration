@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: RustHUDShader
-  m_Shader: {fileID: 4800000, guid: d277b8ff24af4414eb99e195970eb175, type: 3}
+  m_Shader: {fileID: 10770, guid: 0000000000000000f000000000000000, type: 0}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -40,6 +40,7 @@ Material:
     m_Floats:
     - _Bevel: 0.08
     - _Brightness: 2
+    - _ColorMask: 15
     - _Crack: 0
     - _CrackDark: 0.5
     - _CrackDepth: 4.04
@@ -55,11 +56,19 @@ Material:
     - _Shadow: 0.7
     - _Snap: 1
     - _Softness: 0.5
+    - _Stencil: 0
+    - _StencilComp: 8
+    - _StencilOp: 0
+    - _StencilReadMask: 255
+    - _StencilWriteMask: 255
     - _SunFromSky: 0.55
     - _Threshold: 0.58
+    - _UseUIAlphaClip: 0
+    - _XRMotionVectorsPass: 0
     - _ZWrite: 0
     m_Colors:
     - _BevelColor: {r: 1, g: 1, b: 1, a: 1}
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
     - _CrackColor: {r: 0, g: 0, b: 0, a: 1}
     - _DarkColor: {r: 0, g: 0, b: 0, a: 1}
     - _LightColor: {r: 1, g: 1, b: 1, a: 1}

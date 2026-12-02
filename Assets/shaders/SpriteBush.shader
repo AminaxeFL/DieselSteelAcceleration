@@ -1,6 +1,5 @@
 ﻿Shader "Diesel/SpriteBush"
 {
-
     Properties
     {
         [PerRendererData] _MainTex ("Спрайт", 2D) = "white" {}
@@ -10,39 +9,26 @@
         _BushColor ("Цвет куста", Color) = (1, 1, 1, 1)
 
         [Range(1, 16)] _PixelSize ("Размер пикселя, tex", Float) = 2
-
         [Range(0, 1)] _BushHeight ("Высота куста", Float) = 1
-
         [Range(0, 2)] _BushRadius ("Радиус кроны (1 = вписанная)", Float) = 1
-
         [Range(0, 0.6)] _BushLumps ("Лопасти кроны", Float) = 0.3
-
         [Range(1, 6)] _BushLumpFreq ("Лопасти: частота", Float) = 2.5
-
         [Range(0, 8)] _HeightJitter ("Рваность краёв, блоков", Float) = 2.5
-
         [Range(0, 1)] _EdgeNoise ("Рваность кромки по шуму", Float) = 0.5
 
         _NoiseScaleX ("Зерно: шаг по горизонтали", Float) = 4
         _NoiseScaleY ("Зерно: шаг по вертикали", Float) = 2
-
-        [Range(1, 32)] _NoiseOctaves ("Октав шума", Float) = 16
+        [Range(1, 2)] _NoiseOctaves ("Октав шума", Float) = 2
         [Range(0, 1)] _NoiseGain ("Затухание октав", Float) = 1
-
         [Range(0, 1)] _NoiseAmount ("Сила шума", Float) = 0.7
 
         _Seed ("Сид", Float) = 0
-
         [Range(0, 1)] _BottomDark ("Затемнение к низу", Float) = 0.4
-
         [Range(2, 64)] _Tones ("Ступеней тона", Float) = 32
-
         [Range(0, 2)] _Dither ("Дизеринг", Float) = 1
 
         [Range(0, 0.5)] _WindStrength ("Ветер: наклон верха", Float) = 0.08
-
         [Range(0, 10)] _WindSpeed ("Ветер: скорость порывов", Float) = 2.5
-
         [Range(0, 1)] _WindFlutter ("Ветер: трепет кромки", Float) = 0.5
 
         _DayColor ("Днём", Color) = (1, 1, 1, 1)
@@ -56,7 +42,6 @@
     {
         Tags
         {
-
             "RenderType" = "Transparent"
             "RenderPipeline" = "UniversalPipeline"
             "Queue" = "Transparent"
@@ -68,7 +53,6 @@
         Pass
         {
             Name "SpriteBushUnlit"
-
             Tags { "LightMode" = "SRPDefaultUnlit" }
 
             Cull Off
@@ -137,33 +121,13 @@
             {
                 float4 positionCS : SV_POSITION;
                 float2 uv         : TEXCOORD0;
-
                 float2 positionWS : TEXCOORD1;
-
-                half2 lightingUV   : TEXCOORD2;
+                half2 lightingUV  : TEXCOORD2;
+                half2 sunDirXY    : TEXCOORD3;
                 float4 color      : COLOR;
-                UNITY_VERTEX_OUTPUT_STEREO
             };
 
             #define HASH_WRAP 65536.0
-
-            float2 Hash2(float2 p)
-            {
-                float2 w = floor(p / HASH_WRAP);
-                float2 l = p - w * HASH_WRAP;
-
-                float2 v = frac(w * float2(0.1031, 0.1030) + float2(0.1030, 0.1031));
-
-                l += v * 17.0;
-
-                l = frac(l * float2(17.1, 31.7) * (1.0 + 0.09 * dot(v, float2(0.7, 0.3))));
-
-                l += dot(l, l + 45.32) + dot(v, float2(71.7, 91.3));
-
-                l = frac(l * (l.yx + float2(9.1, 0.1)) + v * 0.73);
-
-                return l * 2.0 - 1.0;
-            }
 
             float Hash1(float2 p)
             {
@@ -178,47 +142,35 @@
                 float2 i = floor(p);
                 float2 f = frac(p);
                 float2 u = f * f * (3.0 - 2.0 * f);
-
                 float a = Hash1(i);
                 float b = Hash1(i + float2(1.0, 0.0));
                 float c = Hash1(i + float2(0.0, 1.0));
                 float d = Hash1(i + float2(1.0, 1.0));
-
                 return lerp(lerp(a, b, u.x), lerp(c, d, u.x), u.y);
             }
 
             float Rnd(float seed)
             {
-                return frac(sin(seed * 12.9898) * 43758.5453);
+                return Hash1(float2(seed, seed * 1.37 + 11.3));
             }
 
             float Fbm(float2 p, float seed, float octaves, float gain)
             {
-                int steps = (int)clamp(octaves, 1.0, 3.0);
+                int steps = (int)clamp(octaves, 1.0, 2.0);
                 float value = 0.5 * Noise(p);
                 float total = 0.5;
-
                 if (steps > 1)
                 {
                     float2 shift1 = float2(Rnd(127.1 + seed * 311.7) * 12.0, Rnd(269.5 + seed * 183.3) * 12.0);
                     value += (0.5 * gain) * Noise(p * 2.0 + shift1);
                     total += (0.5 * gain);
                 }
-
-                if (steps > 2)
-                {
-                    float2 shift2 = float2(Rnd(254.2 + seed * 311.7) * 12.0, Rnd(539.0 + seed * 183.3) * 12.0);
-                    value += (0.25 * gain * gain) * Noise(p * 4.0 + shift2);
-                    total += (0.25 * gain * gain);
-                }
-
                 return total > 0.0 ? (value / total) : 0.0;
             }
 
             float Bayer2(float2 p)
             {
                 p = floor(p);
-
                 return frac(p.x * 0.5 + p.y * p.y * 0.75);
             }
 
@@ -231,11 +183,8 @@
 
             float DitherThreshold(float2 id)
             {
-
                 float2 p = floor(id) + floor(float2(_Seed * 3.0, _Seed * 7.0));
-
                 p = p - floor(p / 8.0) * 8.0;
-
                 return Bayer8(p) * 64.0 / 63.0;
             }
 
@@ -243,19 +192,12 @@
             {
                 float2 w = floor(id / HASH_WRAP);
                 float2 r = id - w * HASH_WRAP;
-
                 float2 v = frac(w * float2(0.1031, 0.1030) + float2(0.1030, 0.1031));
-
                 r += v * 17.0;
-
                 r = frac(r * float2(17.1, 31.7) * (1.0 + 0.09 * dot(v, float2(0.7, 0.3))));
-
                 float h = frac(dot(r, float2(53.1, 160.3)) + _Seed * 0.3173);
-
                 float q = floor(h * 4.0 + 0.5) / 4.0;
-
                 float j = (q * 2.0 - 1.0) * max(_HeightJitter, 0.0) * block;
-
                 return floor(j / block + 0.5) * block;
             }
 
@@ -263,26 +205,20 @@
             {
                 float range = max(hi - lo, 0.0001);
                 float steps = max(tones, 2.0) - 1.0;
-
                 float t = saturate((v - lo) / range);
-
                 return lo + floor(t * steps + 0.5) / steps * range;
             }
 
             float WindGust(float worldX, float time)
             {
                 float phase = frac(abs(_Seed) * 0.61803) * 6.2832;
-
                 float t = time * max(_WindSpeed, 0.0);
-
                 float a = sin(t - worldX * 0.45 + phase);
-
                 float b = sin(t * 1.63 - worldX * 0.7 + phase * 1.71 + 1.3);
-
                 return a * 0.7 + b * 0.3;
             }
 
-            float BushOutside(float2 p, float2 grid, float blockUvY, float blockPx, float spriteW, float spriteH, float2x2 toScreenMatrix)
+            float BushOutside(float2 p, float2 grid, float blockUvY, float blockPx, float radiusShape, float2x2 toScreenMatrix)
             {
                 float2 pid = floor(p * grid);
                 float dither = DitherThreshold(pid);
@@ -290,37 +226,20 @@
                 float cut = saturate(_BushHeight) + HeightJitter(pid, blockUvY) + edge * blockUvY;
                 if (p.y > cut)
                     return 1.0;
-
                 float dist = length(mul(toScreenMatrix, p - 0.5));
-                float radiusBase = max(_BushRadius, 0.0) * 0.5 * min(spriteW, spriteH);
-                if (dist > radiusBase * 1.5)
-                    return 1.0;
-
-                float2 shape = p - 0.5;
-                float2 shapeDir = shape / max(length(shape), 1e-6);
-                float lump = _BushLumps > 0.001 ? Fbm(shapeDir * _BushLumpFreq, _Seed + 7.3, 2.0, 0.5) : 0.5;
-
-                float radiusShape = radiusBase * (1.0 + (lump - 0.5) * 2.0 * max(_BushLumps, 0.0));
                 float radius = radiusShape + HeightJitter(pid + float2(13.7, 7.1), blockPx) + edge * blockPx;
-
                 return (dist > radius) ? 1.0 : 0.0;
             }
 
             Varyings Vert(Attributes input)
             {
                 Varyings output;
-
                 UNITY_SETUP_INSTANCE_ID(input);
-                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
 
                 float3 pos = input.positionOS.xyz;
-
                 float gust = WindGust(TransformObjectToWorld(pos).x, _Time.y);
-
                 float stiff = 0.7 + 0.6 * frac(abs(_Seed) * 0.37);
-
-                pos.x += gust * max(_WindStrength, 0.0) * stiff
-                    * input.uv.y * input.uv.y;
+                pos.x += gust * max(_WindStrength, 0.0) * stiff * input.uv.y * input.uv.y;
 
                 output.positionCS = TransformObjectToHClip(pos);
                 output.positionWS = TransformObjectToWorld(pos).xy;
@@ -328,27 +247,24 @@
                 output.color = input.color;
                 output.lightingUV = half2(ComputeScreenPos(output.positionCS / output.positionCS.w).xy);
 
+                float3 sd = SkySunDir(_SkySunAzEl.x, _SkySunAzEl.y);
+                output.sunDirXY = (half2)sd.xy;
                 return output;
             }
 
             half4 Frag(Varyings input) : SV_Target
             {
                 float2 uv = input.uv;
-
                 float s = max(_PixelSize, 1.0);
 
                 float m00 = ddx(uv.x);
                 float m01 = ddy(uv.x);
                 float m10 = ddx(uv.y);
                 float m11 = ddy(uv.y);
-
                 float det = m00 * m11 - m01 * m10;
-
                 if (abs(det) < 1e-12)
                     det = det < 0.0 ? -1e-12 : 1e-12;
-
                 float invDet = 1.0 / det;
-
                 float2x2 toScreen = float2x2(
                     m11 * invDet, -m01 * invDet,
                     -m10 * invDet, m00 * invDet
@@ -358,64 +274,42 @@
                 float spriteH = length(mul(toScreen, float2(0.0, 1.0)));
 
                 float2 texels = max(_MainTex_TexelSize.zw, float2(1.0, 1.0));
-
                 float2 grid = texels / s;
-
                 grid = min(grid, max(float2(spriteW, spriteH), float2(1.0, 1.0)));
 
                 float2 blockId = floor(uv * grid);
-
                 float2 blockUv = (blockId + 0.5) / grid;
-
                 float blockUvY = max(1.0 / grid.y, 1e-6);
-
                 float blockUvX = max(1.0 / grid.x, 1e-6);
-
                 float2 blockSize = float2(spriteW, spriteH) / grid;
-
                 float blockPx = min(blockSize.x, blockSize.y);
 
                 float2 dwsdx = float2(ddx(input.positionWS.x), ddx(input.positionWS.y));
                 float2 dwsdy = float2(ddy(input.positionWS.x), ddy(input.positionWS.y));
-
                 float2 dScreen = mul(toScreen, blockUv - uv);
-
                 float2 blockWs = input.positionWS + dwsdx * dScreen.x + dwsdy * dScreen.y;
 
                 half4 tex = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, blockUv);
-
                 half alpha = tex.a * input.color.a * _Color.a * _RendererColor.a;
-
                 if (alpha <= 0.003)
                     discard;
 
                 float cutBase = saturate(_BushHeight) + HeightJitter(blockId, blockUvY);
-
                 float dither = DitherThreshold(blockId);
-
                 float edge = (dither - 0.5) * max(_Dither, 0.0);
-
                 float cut = cutBase + edge * blockUvY;
 
                 float dist = length(mul(toScreen, blockUv - 0.5));
-
                 float radiusBase = max(_BushRadius, 0.0) * 0.5 * min(spriteW, spriteH);
-
                 float2 shape = blockUv - 0.5;
-
                 float2 shapeDir = shape / max(length(shape), 1e-6);
-
                 float lump = _BushLumps > 0.001 ? Fbm(shapeDir * _BushLumpFreq, _Seed + 7.3, 2.0, 0.5) : 0.5;
-
-                float radiusShape = radiusBase
-                    * (1.0 + (lump - 0.5) * 2.0 * max(_BushLumps, 0.0));
-
+                float radiusShape = radiusBase * (1.0 + (lump - 0.5) * 2.0 * max(_BushLumps, 0.0));
                 float radius = radiusShape
                     + HeightJitter(blockId + float2(13.7, 7.1), blockPx)
                     + edge * blockPx;
 
                 float band = (max(_EdgeNoise, 0.0) * 4.0 + max(_HeightJitter, 0.0) + 1.0);
-
                 bool nearEdge = abs(blockUv.y - cutBase) < band * blockUvY
                     || abs(dist - radiusShape) < band * blockPx;
 
@@ -423,24 +317,14 @@
                 {
                     if (_EdgeNoise > 0.001)
                     {
-                        float grain = Fbm(
-                            blockWs * float2(_NoiseScaleX, _NoiseScaleY),
-                            _Seed + 31.7,
-                            _NoiseOctaves,
-                            _NoiseGain
-                        );
-
+                        float grain = Fbm(blockWs * float2(_NoiseScaleX, _NoiseScaleY), _Seed + 31.7, _NoiseOctaves, _NoiseGain);
                         cut += (grain - 0.5) * _EdgeNoise * 4.0 * blockUvY;
                         radius += (grain - 0.5) * _EdgeNoise * 4.0 * blockPx;
                     }
-
                     if (_WindFlutter > 0.001)
                     {
-                        float flutter = sin(
-                            _Time.y * max(_WindSpeed, 0.0) * 3.0
-                            + blockId.x * 2.1 + blockId.y * 1.7 + _Seed
-                        );
-
+                        float flutter = sin(_Time.y * max(_WindSpeed, 0.0) * 3.0
+                            + blockId.x * 2.1 + blockId.y * 1.7 + _Seed);
                         cut += flutter * _WindFlutter * blockUvY;
                         radius += flutter * _WindFlutter * blockPx;
                     }
@@ -448,63 +332,40 @@
 
                 if (dist > radius)
                     discard;
-
                 if (blockUv.y > cut)
                     discard;
 
                 float depth = saturate((cut - blockUv.y) / max(cut, 0.0001));
-
                 float range = lerp(1.0, 1.0 - max(_BottomDark, 0.0), depth);
 
-                float n = Fbm(
-                    blockWs * float2(_NoiseScaleX, _NoiseScaleY),
-                    _Seed,
-                    _NoiseOctaves,
-                    _NoiseGain
-                );
-
+                float n = Fbm(blockWs * float2(_NoiseScaleX, _NoiseScaleY), _Seed, _NoiseOctaves, _NoiseGain);
                 float amount = max(_NoiseAmount, 0.0);
-
                 float lo = (1.0 - amount) * range;
                 float hi = (1.0 + amount * 0.35) * range;
-
                 float shade = lerp(1.0 - amount, 1.0 + amount * 0.35, n) * range;
-
                 float toneStep = (hi - lo) / max(_Tones - 1.0, 1.0);
-
-                float tone = Quantize(
-                    shade + (dither - 0.5) * max(_Dither, 0.0) * toneStep,
-                    lo,
-                    hi,
-                    _Tones
-                );
+                float tone = Quantize(shade + (dither - 0.5) * max(_Dither, 0.0) * toneStep, lo, hi, _Tones);
 
                 half3 col = tex.rgb * _BushColor.rgb * input.color.rgb * _Color.rgb * _RendererColor.rgb;
-
                 col *= tone;
-
                 col += (dither - 0.5) * max(_Dither, 0.0) * 0.035;
-
                 col *= lerp(_NightColor.rgb, _DayColor.rgb, saturate(_SkySunAzEl.z));
 
                 if (_Bevel > 0.001)
                 {
-                    float qXm = BushOutside(blockUv - float2(blockUvX, 0.0), grid, blockUvY, blockPx, spriteW, spriteH, toScreen);
-                    float qXp = BushOutside(blockUv + float2(blockUvX, 0.0), grid, blockUvY, blockPx, spriteW, spriteH, toScreen);
-                    float qYm = BushOutside(blockUv - float2(0.0, blockUvY), grid, blockUvY, blockPx, spriteW, spriteH, toScreen);
-                    float qYp = BushOutside(blockUv + float2(0.0, blockUvY), grid, blockUvY, blockPx, spriteW, spriteH, toScreen);
+                    float qXm = BushOutside(blockUv - float2(blockUvX, 0.0), grid, blockUvY, blockPx, radiusShape, toScreen);
+                    float qXp = BushOutside(blockUv + float2(blockUvX, 0.0), grid, blockUvY, blockPx, radiusShape, toScreen);
+                    float qYm = BushOutside(blockUv - float2(0.0, blockUvY), grid, blockUvY, blockPx, radiusShape, toScreen);
+                    float qYp = BushOutside(blockUv + float2(0.0, blockUvY), grid, blockUvY, blockPx, radiusShape, toScreen);
 
                     float anyEdge = max(max(qXm, qXp), max(qYm, qYp)) * saturate(alpha);
-
                     if (anyEdge > 0.0)
                     {
                         float2 gradShape = float2(qXp - qXm, qYp - qYm);
                         float2 gradPx = mul(toScreen, gradShape);
                         float2 gradWorld = dwsdx * gradPx.x + dwsdy * gradPx.y;
-                        float wlen = max(length(gradWorld), 0.0001);
-                        float2 normalW = gradWorld / wlen;
-                        float3 sunDir = SkySunDir(_SkySunAzEl.x, _SkySunAzEl.y);
-                        float facing = saturate(dot(normalW, sunDir.xy));
+                        float2 normalW = gradWorld / max(length(gradWorld), 0.0001);
+                        float facing = saturate(dot(normalW, input.sunDirXY));
                         float bevel = anyEdge * facing * _Bevel * saturate(_SkySunAzEl.z);
                         col += _BevelColor.rgb * bevel;
                     }
@@ -514,7 +375,6 @@
                 InputData2D inputData;
                 InitializeSurfaceData(col, alpha, surfaceData);
                 InitializeInputData(input.uv, input.lightingUV, inputData);
-
                 return CombinedShapeLightShared(surfaceData, inputData);
             }
             ENDHLSL

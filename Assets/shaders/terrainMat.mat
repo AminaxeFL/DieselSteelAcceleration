@@ -43,7 +43,7 @@ Material:
     m_Floats:
     - _DepthBlend: 1
     - _DepthDark: 1
-    - _DepthNoise: 3
+    - _DepthNoise: 1
     - _DepthScale: 3
     - _Dither: 0.3
     - _EdgeNoise: 0.5
@@ -51,18 +51,18 @@ Material:
     - _GrassBladeScaleX: 1
     - _GrassBladeScaleY: 1
     - _GrassBlend: 0.25
-    - _GrassDarken: 0.8
+    - _GrassDarken: 0.45
     - _GrassJitter: 0.3
     - _GrassNoise: 1.22
     - _GrassOffset: 0
-    - _GrassThickness: 0.2
-    - _NoiseAmount: 0.48
-    - _NoiseGain: 2.42
-    - _NoiseOctaves: 64
-    - _NoiseScale: 0.05
+    - _GrassThickness: 0.18
+    - _NoiseAmount: 0.7
+    - _NoiseGain: 1
+    - _NoiseOctaves: 2
+    - _NoiseScale: 2
     - _NormalAmount: 1
-    - _NormalScale: 0.09
-    - _NormalStrength: 2
+    - _NormalScale: 3
+    - _NormalStrength: 0.7
     - _PixelSize: 0.035
     - _Seed: 0
     - _Tones: 32

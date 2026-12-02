@@ -65,7 +65,7 @@ Material:
     - _ZWrite: 0
     m_Colors:
     - _BevelColor: {r: 1, g: 1, b: 1, a: 1}
-    - _BushColor: {r: 0.48290372, g: 0.56200004, b: 0.3621778, a: 1}
+    - _BushColor: {r: 0.45251605, g: 0.5943396, b: 0.23268954, a: 1}
     - _Color: {r: 1, g: 1, b: 1, a: 1}
     - _DayColor: {r: 1, g: 1, b: 1, a: 1}
     - _NightColor: {r: 0.25999996, g: 0.27999997, b: 0.33999997, a: 1}

@@ -1,6 +1,5 @@
-Shader "Diesel/VolumetricClouds"
+Shader "Diesel/VolumetricClouds_WebGL"
 {
-
     Properties
     {
         _CloudScale      ("Масштаб облаков", Float) = 1.0
@@ -8,10 +7,9 @@ Shader "Diesel/VolumetricClouds"
         _CloudSpeed      ("Скорость ветра", Float) = 1.0
         _CloudHeight     ("Высота слоя", Float) = 1.0
         _CloudThickness  ("Толщина слоя", Float) = 2.0
-
         _CloudCoverage   ("Плотность покрытия", Range(0, 1)) = 0.45
         _CloudDensity    ("Плотность облаков", Float) = 1.0
-        _MarchSteps      ("Шагов марча", Range(8, 64)) = 32
+        _MarchSteps      ("Шагов марча", Range(4, 8)) = 6
 
         _UseGlobalSun   ("Солнце от DayNightCycle", Range(0, 1)) = 1
         _SunColor       ("Цвет солнца", Color) = (1.00, 0.94, 0.78, 1)
@@ -29,13 +27,10 @@ Shader "Diesel/VolumetricClouds"
         _MoonGlowSize   ("Ширина свечения луны", Range(0.02, 1.50)) = 0.28
 
         _BelowFade      ("Глубина затухания под горизонтом", Range(0.05, 1.00)) = 0.45
-
         _LightAngle      ("Азимут солнца", Float) = 0.6
         _LightScatter    ("Рассеивание", Range(0, 4)) = 1.2
-
         _FadeStart       ("Начало затухания", Float) = 12.0
         _FadeEnd         ("Конец затухания", Float) = 30.0
-
         _PixelSize       ("Размер пикселя, экранных px", Range(1, 16)) = 4.0
         _SkyBands        ("Полос неба", Range(2, 128)) = 128.0
 
@@ -57,17 +52,12 @@ Shader "Diesel/VolumetricClouds"
 
         _ParallaxHills   ("Параллакс холмов", Float) = 0.025
         _ParallaxClouds  ("Параллакс облаков", Float) = 0.008
-
         _ParallaxZoomRef ("Опорный зум для параллакса", Range(0.5, 10)) = 2.5
+        _ParallaxFront   ("Параллакс переднего холма", Float) = 0.04
 
         _HillFadeDepth   ("Глубина затемнения холма", Float) = 0.35
         _HillFadeColor   ("Цвет темноты холма", Color) = (0.05, 0.06, 0.10, 1)
 
-        _NoiseOctaves    ("Октав шума рельефа", Float) = 4.0
-        _NoiseGain       ("Затухание октав", Float) = 0.5
-        _NoiseLacunarity ("Рост частоты октав", Float) = 2.02
-        _RidgeDetailFreq ("Частота деталей силуэта", Float) = 2.3
-        _RidgeDetailSeed ("Сид деталей силуэта", Float) = 1.7
         _FillFreq        ("Частота шума в холме", Float) = 2.0
         _FillSteps       ("Ступеней тона в холме", Float) = 4.0
         _FillDark        ("Тон холма, тень", Float) = 0.84
@@ -95,14 +85,6 @@ Shader "Diesel/VolumetricClouds"
         _FrontRough    ("Изломы переднего холма", Float) = 0.4
         _FrontColor    ("Цвет переднего холма", Color) = (0.33, 0.40, 0.34, 1)
         _FrontHillAlpha ("Прозрачность переднего холма", Range(0, 1)) = 1.0
-        _ParallaxFront ("Параллакс переднего холма", Float) = 0.04
-
-        [Range(0, 2)] _HillBevel ("Бевол холмов: сила", Float) = 0.4
-        [Range(1, 8)] _HillThick ("Бевол холмов: толщина, px", Float) = 1
-        _HillBevelColor ("Бевол холмов: цвет", Color) = (1, 1, 1, 1)
-        [Range(0, 2)] _TreeBevel ("Бевол деревьев: сила", Float) = 0.4
-        [Range(1, 8)] _TreeThick ("Бевол деревьев: толщина, px", Float) = 1
-        _TreeBevelColor ("Бевол деревьев: цвет", Color) = (1, 1, 1, 1)
 
         _RidgeNoiseSpeed ("Скорость шума силуэта, px/с", Float) = 6.0
         _FillNoiseSpeed  ("Скорость шума заливки, px/с", Float) = 3.0
@@ -114,513 +96,188 @@ Shader "Diesel/VolumetricClouds"
         _CloudFar        ("Облака вдали", Color) = (0.22, 0.25, 0.33, 1)
         _FarDarken       ("Затемнение вдали", Range(0, 1)) = 0.75
 
-        [HideInInspector] _MainTex ("MainTex (не используется)", 2D) = "white" {}
+        _NoiseTex        ("Noise Texture (R)", 2D) = "gray" {}
+        
+        [HideInInspector] _MainTex ("MainTex", 2D) = "white" {}
     }
 
     SubShader
     {
-        Tags
-        {
-
-            "RenderType"     = "Transparent"
-            "RenderPipeline" = "UniversalPipeline"
-            "Queue"          = "Transparent"
-            "IgnoreProjector"= "True"
-            "PreviewType"    = "Plane"
-        }
-
+        Tags { "RenderType"="Transparent" "RenderPipeline"="UniversalPipeline" "Queue"="Transparent" "IgnoreProjector"="True" }
         Pass
         {
             Name "CloudsUnlit"
-
-            Tags { "LightMode" = "SRPDefaultUnlit" }
-
-            Cull Off
-            ZWrite Off
-            ZTest Always
-            Blend SrcAlpha OneMinusSrcAlpha
+            Tags { "LightMode"="SRPDefaultUnlit" }
+            Cull Off ZWrite Off ZTest Always Blend SrcAlpha OneMinusSrcAlpha
 
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
-            #pragma target 4.5
+            #pragma target 3.0
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "SkySun.hlsl"
 
-            float _CloudScale;
-            float _CloudDetail;
-            float _CloudSpeed;
-            float _CloudCoverage;
-            float _CloudDensity;
-            float _CloudHeight;
-            float _CloudThickness;
-            float _MarchSteps;
-            float _LightAngle;
-            float _UseGlobalSun;
+            float _CloudScale, _CloudDetail, _CloudSpeed, _CloudCoverage, _CloudDensity, _CloudHeight, _CloudThickness, _MarchSteps;
+            float _LightAngle, _UseGlobalSun, _LightScatter, _SunIntensity, _SunSize, _SunGlow, _SunGlowSize, _SunScreenScale, _SunElevation;
+            float _MoonIntensity, _MoonSize, _MoonGlow, _MoonGlowSize, _BelowFade, _FadeStart, _FadeEnd, _HorizonHeight, _PixelSize, _SkyBands;
+            float _NightStrength, _TwilightStrength, _TerrainSpeed, _TerrainSeed, _TerrainBase, _TerrainPixel;
+            float _ParallaxHills, _ParallaxClouds, _ParallaxZoomRef, _ParallaxFront, _HillFadeDepth;
+            float _FillFreq, _FillSteps, _FillDark, _FillLight;
+            float _HillNearHeight, _HillNearScale, _HillNearSpeed, _HillNearRough, _HillAlpha;
+            float _TreeDensity, _TreeSectors, _TreeOffset, _TreeHeight, _TreeWidth, _TreeDark, _TreeAlpha, _TreeSeed;
+            float _FrontBase, _FrontHeight, _FrontScale, _FrontRough, _FrontHillAlpha;
+            float _RidgeNoiseSpeed, _FillNoiseSpeed, _FillNoiseDriftY, _FarDarken;
+            
+            half4 _SunColor, _MoonColor, _SkyZenith, _SkyHorizon, _NightAmbient, _NightZenith, _NightHorizon, _TwilightColor;
+            half4 _HillFadeColor, _HillNearColor, _FrontColor, _CloudBase, _CloudTop, _CloudLight, _CloudFar;
             float4 _SkySunAzEl;
-            float _LightScatter;
-            half4  _SunColor;
-            float  _SunIntensity;
-            float  _SunSize;
-            float  _SunGlow;
-            float  _SunGlowSize;
-            float  _SunScreenScale;
-            float  _SunElevation;
-            half4  _MoonColor;
-            float  _MoonIntensity;
-            float  _MoonSize;
-            float  _MoonGlow;
-            float  _MoonGlowSize;
-            float  _BelowFade;
-            float _FadeStart;
-            float _FadeEnd;
-            half4  _SkyZenith;
-            half4  _SkyHorizon;
-            float  _HorizonHeight;
-            float  _PixelSize;
-            float  _SkyBands;
 
-            float  _NightStrength;
-            half4  _NightAmbient;
-            half4  _NightZenith;
-            half4  _NightHorizon;
-            float  _TwilightStrength;
-            half4  _TwilightColor;
+            TEXTURE2D(_NoiseTex); SAMPLER(sampler_NoiseTex);
+            TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
 
-            float  _TerrainSpeed;
-            float  _TerrainSeed;
-            float  _TerrainBase;
-            float  _TerrainPixel;
+            struct Attributes { float4 positionOS : POSITION; };
+            struct Varyings { float4 positionCS : SV_POSITION; float4 screenPos : TEXCOORD0; float2 sunMoonVis : TEXCOORD1; };
 
-            float  _HillNearHeight;
-            float  _HillNearScale;
-            float  _HillNearSpeed;
-            float  _HillNearRough;
-            half4  _HillNearColor;
-            float  _HillAlpha;
-
-            float  _TreeDensity;
-            float  _TreeSectors;
-            float  _TreeOffset;
-            float  _TreeHeight;
-            float  _TreeWidth;
-            float  _TreeDark;
-            float  _TreeAlpha;
-            float  _TreeSeed;
-
-            float  _FrontBase;
-            float  _FrontHeight;
-            float  _FrontScale;
-            float  _FrontRough;
-            half4  _FrontColor;
-            float  _FrontHillAlpha;
-            float  _ParallaxFront;
-
-            float  _HillBevel;
-            float  _HillThick;
-            half4  _HillBevelColor;
-            float  _TreeBevel;
-            float  _TreeThick;
-            half4  _TreeBevelColor;
-
-            float  _RidgeNoiseSpeed;
-            float  _FillNoiseSpeed;
-            float  _FillNoiseDriftY;
-
-            float  _HillFadeDepth;
-            half4  _HillFadeColor;
-
-            float  _ParallaxHills;
-            float  _ParallaxClouds;
-            float  _ParallaxZoomRef;
-
-            float  _NoiseOctaves;
-            float  _NoiseGain;
-            float  _NoiseLacunarity;
-            float  _RidgeDetailFreq;
-            float  _RidgeDetailSeed;
-            float  _FillFreq;
-            float  _FillSteps;
-            float  _FillDark;
-            float  _FillLight;
-
-            half4  _CloudBase;
-            half4  _CloudTop;
-            half4  _CloudLight;
-            half4  _CloudFar;
-            float  _FarDarken;
-
-            TEXTURE2D(_MainTex);
-            SAMPLER(sampler_MainTex);
-
-            half4 fragColor : SV_Target;
-
-            struct Attributes
-            {
-                float4 positionOS : POSITION;
-                UNITY_VERTEX_INPUT_INSTANCE_ID
-            };
-
-            struct Varyings
-            {
-                float4 positionCS : SV_POSITION;
-                float4 screenPos  : TEXCOORD0;
-                float2 sunMoonVis : TEXCOORD1;
-                UNITY_VERTEX_INPUT_INSTANCE_ID
-            };
-
-            #define HASH_WRAP 65536.0
-
-            float hash1(float2 p)
-            {
-                p = p - floor(p / HASH_WRAP) * HASH_WRAP;
+            float hash1(float2 p) {
                 p = frac(p * float2(123.34, 456.21));
                 p += dot(p, p + 45.32);
                 return frac(p.x * p.y);
             }
 
-            float noise(float2 p)
-            {
-                float2 i = floor(p);
-                float2 f = frac(p);
+            float noise(float2 p) {
+                float2 i = floor(p); float2 f = frac(p);
                 float2 u = f * f * (3.0 - 2.0 * f);
-
-                float a = hash1(i);
-                float b = hash1(i + float2(1.0, 0.0));
-                float c = hash1(i + float2(0.0, 1.0));
-                float d = hash1(i + float2(1.0, 1.0));
-
-                return lerp(lerp(a, b, u.x), lerp(c, d, u.x), u.y);
+                float a = hash1(i), b = hash1(i + float2(1,0)), c = hash1(i + float2(0,1)), d = hash1(i + float2(1,1));
+                return lerp(lerp(a,b,u.x), lerp(c,d,u.x), u.y);
             }
 
-            float rnd(float seed)
-            {
-                return frac(sin(seed * 12.9898) * 43758.5453);
-            }
-
-            float fbmTuned(float2 p, float seed, float octaves, float gain, float lacunarity)
-            {
-                float2 shift0 = float2(rnd(seed * 311.7) * 12.0, rnd(seed * 183.3) * 12.0);
-                float value = 0.5 * noise(p + shift0);
-                float total = 0.5;
-
-                if (octaves > 1.5)
-                {
-                    float2 shift1 = float2(rnd(127.1 + seed * 311.7) * 12.0, rnd(269.5 + seed * 183.3) * 12.0);
-                    value += (0.5 * gain) * noise(p * lacunarity + shift1);
-                    total += (0.5 * gain);
-                }
-
-                return total > 0.0 ? (value / total * 0.9375) : 0.0;
-            }
-
-            float fbm(float2 p, float seed)
-            {
-                return fbmTuned(p, seed, 2.0, 0.5, 2.02);
-            }
-
-            float2 ParallaxOffset(float strength)
-            {
-                if (strength <= 0.0)
-                    return float2(0.0, 0.0);
-
-                const float PARALLAX_MAX_Y = 0.06;
-
-                float2 cam = _WorldSpaceCameraPos.xy;
-
+            float2 ParallaxOffset(float strength) {
+                if (strength <= 0.0) return float2(0,0);
                 float refOrtho = max(_ParallaxZoomRef, 0.0001);
                 float aspect = _ScreenParams.x / max(_ScreenParams.y, 1.0);
-
-                float2 worldToUv = float2(1.0 / (2.0 * refOrtho * aspect),
-                                          1.0 / (2.0 * refOrtho));
-
-                float2 offset = cam * strength * worldToUv;
-                offset.y = clamp(offset.y, -PARALLAX_MAX_Y, PARALLAX_MAX_Y);
-
+                float2 worldToUv = float2(1.0 / (2.0 * refOrtho * aspect), 1.0 / (2.0 * refOrtho));
+                float2 offset = _WorldSpaceCameraPos.xy * strength * worldToUv;
+                offset.y = clamp(offset.y, -0.06, 0.06);
                 return offset;
             }
 
-            float cloudDensity(float3 pos, float time, float seed)
-            {
+            float cloudDensity(float3 pos, float time) {
                 float2 uv = pos.xz / _CloudScale;
                 uv += float2(time * _CloudSpeed * 0.08, time * _CloudSpeed * 0.03);
-
                 uv += ParallaxOffset(_ParallaxClouds);
-
-                float n1 = fbm(uv, seed);
-                float n2 = fbm(uv * _CloudDetail + float2(100.0, -50.0), seed * 3.7);
+                
+                float n1 = SAMPLE_TEXTURE2D_LOD(_NoiseTex, sampler_NoiseTex, uv * 0.1, 0).r;
+                float n2 = SAMPLE_TEXTURE2D_LOD(_NoiseTex, sampler_NoiseTex, uv * _CloudDetail * 0.1 + float2(100,-50), 0).r;
                 float n = lerp(n1, n2, 0.35);
 
-                float h = (pos.y - _CloudHeight) / _CloudThickness;
-                float profile = smoothstep(0.0, 0.25, h) * (1.0 - smoothstep(0.7, 1.0, h));
-
-                float dist = length(pos);
-                float fade = 1.0 - smoothstep(_FadeStart, _FadeEnd, dist);
-
-                float d = smoothstep(_CloudCoverage, 1.0, n) * profile * _CloudDensity * fade;
-                return max(d, 0.0);
-            }
-
-            float cloudShadowDensity(float3 pos, float time, float seed)
-            {
-                float2 uv = pos.xz / _CloudScale;
-                uv += float2(time * _CloudSpeed * 0.08, time * _CloudSpeed * 0.03);
-                uv += ParallaxOffset(_ParallaxClouds);
-
-                float n = noise(uv + float2(rnd(seed * 311.7) * 12.0, rnd(seed * 183.3) * 12.0));
                 float h = (pos.y - _CloudHeight) / _CloudThickness;
                 float profile = smoothstep(0.0, 0.25, h) * (1.0 - smoothstep(0.7, 1.0, h));
                 float fade = 1.0 - smoothstep(_FadeStart, _FadeEnd, length(pos));
                 return max(smoothstep(_CloudCoverage, 1.0, n) * profile * _CloudDensity * fade, 0.0);
             }
 
-            float sunVisibility(float3 sunDir, float time)
-            {
+            float sunVisibility(float3 sunDir, float time) {
                 float horizon = smoothstep(0.0, 0.15, sunDir.y);
-
-                if (horizon <= 0.001)
-                    return 1.0;
-
-                float toTop = min((_CloudHeight + _CloudThickness) / max(sunDir.y, 0.01), 24.0);
-                float stepLength = toTop * 0.5;
-                float visibility = 1.0;
-
-                for (int i = 0; i < 2; i++)
-                {
-                    float t = stepLength * ((float)i + 0.5);
-                    float d = cloudDensity(sunDir * t, time, 11.0);
-
-                    if (d > 0.001)
-                    {
-                        float a = 1.0 - exp(-d * stepLength * 2.5);
-                        visibility *= 1.0 - a;
-                    }
-                }
-
-                return lerp(1.0, visibility, horizon);
+                if (horizon <= 0.001) return 1.0;
+                float t = (_CloudHeight + _CloudThickness * 0.5) / max(sunDir.y, 0.01);
+                float d = cloudDensity(sunDir * t, time);
+                return lerp(1.0, exp(-d * 2.5), horizon);
             }
 
-            float3 skyGradient(float height, float dayBlend)
-            {
-                float t = clamp(height, 0.0, 1.0);
-                t = pow(t, 0.45);
-
+            float3 skyGradient(float height, float dayBlend) {
+                float t = pow(clamp(height, 0.0, 1.0), 0.45);
                 float bands = max(2.0, floor(_SkyBands));
-                t = floor(t * bands) / (bands - 1.0);
-                t = clamp(t, 0.0, 1.0);
-
+                t = clamp(floor(t * bands) / (bands - 1.0), 0.0, 1.0);
                 float3 day = lerp(_SkyHorizon.rgb, _SkyZenith.rgb, t);
                 float3 night = lerp(_NightHorizon.rgb, _NightZenith.rgb, t);
-
                 return lerp(night, day, clamp(dayBlend, 0.0, 1.0));
             }
 
-            float RidgeLine(float2 p, float baseY, float amp, float scale, float rough, float seed, float drift, float rowStep)
-            {
+            float RidgeLine(float2 p, float baseY, float amp, float scale, float rough, float seed, float drift, float rowStep) {
                 float2 q = float2(p.x * scale + drift, seed);
-
-                float n = fbmTuned(q, seed, 2.0, _NoiseGain, _NoiseLacunarity);
-                n = lerp(n, fbmTuned(q * _RidgeDetailFreq, seed * _RidgeDetailSeed, 2.0, _NoiseGain, _NoiseLacunarity), rough);
-
-                float y = baseY + (n - 0.5) * amp;
-
-                return floor(y / rowStep) * rowStep;
+                float n = noise(q + float2(seed, seed * 1.3));
+                return floor((baseY + (n - 0.5) * amp) / rowStep) * rowStep;
             }
 
-            float3 HillFill(float2 p, half3 tint, float scale, float seed, float driftX, float driftY)
-            {
+            float3 HillFill(float2 p, half3 tint, float scale, float seed, float driftX, float driftY) {
                 float2 q = float2(p.x * scale + driftX, p.y * scale + driftY);
-
-                float n = clamp(fbmTuned(q, seed, 2.0, _NoiseGain, _NoiseLacunarity), 0.0, 1.0);
-
+                float n = clamp(noise(q + float2(seed, seed * 1.3)), 0.0, 1.0);
                 float steps = max(_FillSteps, 1.0);
-                if (steps > 2.0)
-                    n = floor(n * (steps - 1.0) + 0.5) / (steps - 1.0);
-
+                if (steps > 2.0) n = floor(n * (steps - 1.0) + 0.5) / (steps - 1.0);
                 return tint * lerp(_FillDark, _FillLight, n);
             }
 
-            float BelowLine(float v, float edge, float soft)
-            {
+            float BelowLine(float v, float edge) { return step(v, edge); }
 
-                if (soft <= 0.0)
-                    return step(v, edge);
-
-                return smoothstep(edge + soft, edge - soft, v);
-            }
-
-            float3 FadeBelow(float3 c, float v, float edge, float depth)
-            {
-                if (depth <= 0.0)
-                    return c;
-
+            float3 FadeBelow(float3 c, float v, float edge, float depth) {
+                if (depth <= 0.0) return c;
                 float t = saturate((edge - v) / depth);
-
                 float steps = max(_FillSteps, 1.0);
-                if (steps > 2.0)
-                    t = floor(t * (steps - 1.0) + 0.5) / (steps - 1.0);
-
+                if (steps > 2.0) t = floor(t * (steps - 1.0) + 0.5) / (steps - 1.0);
                 return lerp(c, _HillFadeColor.rgb, t);
             }
 
-            float2 TerrainGrid(float size)
-            {
-                return max(floor(_ScreenParams.xy / max(size, 1.0)), float2(1.0, 1.0));
-            }
+            float2 TerrainGrid(float size) { return max(floor(_ScreenParams.xy / max(size, 1.0)), float2(1,1)); }
+            float2 SnapPixel(float2 uv, float size) { float2 grid = TerrainGrid(size); return floor(uv * grid) / grid; }
+            float PixelDrift(float time, float speedPx, float gridX) { return gridX > 0.0 ? time * speedPx / gridX : 0.0; }
+            float TerrainRow(float size) { return 1.0 / max(floor(_ScreenParams.y / max(size, 1.0)), 1.0); }
 
-            float2 SnapPixel(float2 uv, float size)
-            {
-                float2 grid = TerrainGrid(size);
-                return floor(uv * grid) / grid;
-            }
-
-            float PixelDrift(float time, float speedPx, float gridX)
-            {
-                if (gridX <= 0.0)
-                    return 0.0;
-
-                return time * speedPx / gridX;
-            }
-
-            float TerrainRow(float size)
-            {
-                float rows = max(floor(_ScreenParams.y / max(size, 1.0)), 1.0);
-                return 1.0 / rows;
-            }
-
-            float3 HillBevel(float v, float stepY, float edge, float lineXm, float lineXp,
-                             float aspect, float2 sunDir, float dayness,
-                             float bevelAmount, half3 bevelColor)
-            {
-                if (bevelAmount <= 0.001)
-                    return float3(0.0, 0.0, 0.0);
-
-                float qXm = step(lineXm, v);
-                float qXp = step(lineXp, v);
-                float qYm = step(edge, v - stepY);
-                float qYp = step(edge, v + stepY);
-
-                float anyEdge = max(max(qXm, qXp), max(qYm, qYp));
-
-                if (anyEdge <= 0.0)
-                    return float3(0.0, 0.0, 0.0);
-
-                float2 gradShape = float2(qXp - qXm, qYp - qYm);
-
-                float2 gradWorld = float2(gradShape.x * aspect, gradShape.y);
-
-                float2 normalW = gradWorld / max(length(gradWorld), 0.0001);
-
-                float facing = saturate(dot(normalW, sunDir));
-
-                float bevel = anyEdge * facing * bevelAmount * saturate(dayness);
-
-                return bevelColor * bevel;
-            }
-
-            float TreeMask(float2 p, float drift, float row)
-            {
-                if (_TreeDensity <= 0.001 || _TreeSectors <= 1.0)
-                    return 0.0;
-
+            float TreeMask(float2 p, float drift, float row) {
+                if (_TreeDensity <= 0.001) return 0.0;
                 float sectors = max(2.0, floor(_TreeSectors));
                 float baseCol = floor(p.x * sectors);
                 float mask = 0.0;
-
-                for (int d = -1; d <= 1; d++)
-                {
+                for (int d = -1; d <= 1; d++) {
                     float colIdx = baseCol + (float)d;
-
-                    float r0 = frac(sin(colIdx * 127.1 + _TreeSeed * 17.0) * 43758.5453);
-                    float r1 = frac(sin(colIdx * 311.7 + _TreeSeed * 9.0) * 43758.5453);
-                    float r2 = frac(sin(colIdx * 269.5 + _TreeSeed * 3.0) * 43758.5453);
-                    float r3 = frac(sin(colIdx * 183.3 + _TreeSeed * 29.0) * 43758.5453);
-
-                    if (r0 >= _TreeDensity)
-                        continue;
-
+                    float r0 = hash1(float2(colIdx, _TreeSeed));
+                    if (r0 >= _TreeDensity) continue;
+                    float r1 = hash1(float2(colIdx, _TreeSeed + 1.0));
+                    float r2 = hash1(float2(colIdx, _TreeSeed + 2.0));
+                    float r3 = hash1(float2(colIdx, _TreeSeed + 3.0));
+                    
                     float cx = (colIdx + 0.5 + (r1 - 0.5) * 0.6) / sectors;
-
                     float baseY = RidgeLine(float2(cx, 0.0), _TerrainBase, _HillNearHeight, _HillNearScale, _HillNearRough, _TerrainSeed + 9.0, drift, row) + _TreeOffset;
-
                     float halfW = max(_TreeWidth, 0.001) * 0.02 * (0.7 + r2 * 0.9);
-
                     float h = max(_TreeHeight, 0.001) * (0.75 + r3 * 0.5);
-
                     float t = (p.y - baseY) / h;
-
-                    if (t <= 0.0 || t > 1.0)
-                        continue;
-
+                    if (t <= 0.0 || t > 1.0) continue;
                     float halfWAt = max(halfW * lerp(1.0, 0.05, t), 0.001);
-
                     mask = max(mask, step(abs(p.x - cx), halfWAt));
                 }
-
                 return mask;
             }
 
-            Varyings Vert(Attributes input)
-            {
+            Varyings Vert(Attributes input) {
                 Varyings output;
-                UNITY_SETUP_INSTANCE_ID(input);
-                UNITY_TRANSFER_INSTANCE_ID(input, output);
                 output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
                 output.screenPos = ComputeScreenPos(output.positionCS);
-
-                float sunAzimuth = _LightAngle;
-                float sunElev = _SunElevation;
-                if (_UseGlobalSun > 0.5 && _SkySunAzEl.w > 0.5)
-                {
-                    sunAzimuth = _SkySunAzEl.x;
-                    sunElev = _SkySunAzEl.y;
-                }
+                float sunAzimuth = _UseGlobalSun > 0.5 && _SkySunAzEl.w > 0.5 ? _SkySunAzEl.x : _LightAngle;
+                float sunElev = _UseGlobalSun > 0.5 && _SkySunAzEl.w > 0.5 ? _SkySunAzEl.y : _SunElevation;
                 float3 sunDir = SkySunDir(sunAzimuth, sunElev);
                 output.sunMoonVis.x = sunVisibility(sunDir, _Time.y);
                 output.sunMoonVis.y = sunVisibility(-sunDir, _Time.y);
-
                 return output;
             }
 
-            half4 Frag(Varyings input) : SV_Target
-            {
+            half4 Frag(Varyings input) : SV_Target {
                 float2 uv = input.screenPos.xy / input.screenPos.w;
                 float aspect = _ScreenParams.x / max(_ScreenParams.y, 1.0);
-
-                float camRoll = atan2(UNITY_MATRIX_V._m01, UNITY_MATRIX_V._m00);
-                if (camRoll != 0.0)
-                {
-                    float2 pr = (uv - 0.5) * float2(aspect, 1.0);
-                    float s = sin(camRoll);
-                    float c = cos(camRoll);
-                    pr = float2(pr.x * c - pr.y * s, pr.x * s + pr.y * c);
-                    uv = pr / float2(aspect, 1.0) + 0.5;
-                }
-
                 float time = _Time.y;
+                
                 float2 pixelUV = uv;
-
-                if (_PixelSize > 1.0)
-                {
-                    float2 grid = max(floor(_ScreenParams.xy / max(_PixelSize, 1.0)), float2(1.0, 1.0));
+                if (_PixelSize > 1.0) {
+                    float2 grid = max(floor(_ScreenParams.xy / max(_PixelSize, 1.0)), float2(1,1));
                     pixelUV = floor(uv * grid) / grid;
                 }
 
-                float sunAzimuth = _LightAngle;
-                float sunElev = _SunElevation;
                 bool globalSun = _UseGlobalSun > 0.5 && _SkySunAzEl.w > 0.5;
-
-                if (globalSun)
-                {
-                    sunAzimuth = _SkySunAzEl.x;
-                    sunElev = _SkySunAzEl.y;
-                }
-
+                float sunAzimuth = globalSun ? _SkySunAzEl.x : _LightAngle;
+                float sunElev = globalSun ? _SkySunAzEl.y : _SunElevation;
                 float3 sunDir = SkySunDir(sunAzimuth, sunElev);
                 float dayness = globalSun ? _SkySunAzEl.z : smoothstep(-0.25, 0.35, sunDir.y);
                 float nightAmt = (1.0 - dayness) * _NightStrength;
-                float3 nightTint = lerp(float3(1.0, 1.0, 1.0), _NightAmbient.rgb, nightAmt);
+                float3 nightTint = lerp(float3(1,1,1), _NightAmbient.rgb, nightAmt);
 
                 float speedScale = _TerrainSpeed * _HillNearSpeed;
                 float row = TerrainRow(_TerrainPixel);
@@ -628,193 +285,106 @@ Shader "Diesel/VolumetricClouds"
                 float drift = PixelDrift(time, _RidgeNoiseSpeed * speedScale, grid.x);
                 float fillX = PixelDrift(time, _FillNoiseSpeed * speedScale, grid.x);
                 float fillY = PixelDrift(time, _FillNoiseDriftY * speedScale, grid.y);
-                float hth = max(_HillThick, 1.0);
 
-                float2 px = float2(
-                    max(1.0 / max(_ScreenParams.x, 1.0), 1e-6),
-                    max(1.0 / max(_ScreenParams.y, 1.0), 1e-6)
-                );
-
-                // Early front hill check
                 float2 frontPar = ParallaxOffset(_ParallaxFront);
                 float2 ftp = uv + frontPar;
-                float2 ftpx = SnapPixel(uv + frontPar, _TerrainPixel);
+                float2 ftpx = SnapPixel(ftp, _TerrainPixel);
                 float frontLine = RidgeLine(ftp, _FrontBase, _FrontHeight, _FrontScale, _FrontRough, _TerrainSeed + 53.0, drift, row);
-                float frontMask = BelowLine(ftp.y, frontLine, 0.0) * saturate(_FrontHillAlpha);
+                float frontMask = BelowLine(ftp.y, frontLine) * saturate(_FrontHillAlpha);
 
-                if (frontMask >= 1.0)
-                {
-                    float frontLineXm = RidgeLine(ftp + float2(-hth * px.x, 0.0), _FrontBase, _FrontHeight, _FrontScale, _FrontRough, _TerrainSeed + 53.0, drift, row);
-                    float frontLineXp = RidgeLine(ftp + float2(hth * px.x, 0.0), _FrontBase, _FrontHeight, _FrontScale, _FrontRough, _TerrainSeed + 53.0, drift, row);
+                if (frontMask >= 1.0) {
                     float3 frontFill = HillFill(ftpx, _FrontColor.rgb, _FrontScale * _FillFreq, _TerrainSeed + 61.0, fillX, fillY);
                     frontFill = FadeBelow(frontFill, ftpx.y, frontLine, _HillFadeDepth) * nightTint;
-                    frontFill += HillBevel(ftp.y, hth * px.y, frontLine, frontLineXm, frontLineXp,
-                                           aspect, sunDir.xy, dayness, _HillBevel, _HillBevelColor.rgb);
                     return half4(frontFill, 1.0);
                 }
 
-                // Near hill line & mask
                 float2 hillPar = ParallaxOffset(_ParallaxHills);
                 float2 tp = uv + hillPar;
-                float2 tpx = SnapPixel(uv + hillPar, _TerrainPixel);
+                float2 tpx = SnapPixel(tp, _TerrainPixel);
                 float nearLine = RidgeLine(tp, _TerrainBase, _HillNearHeight, _HillNearScale, _HillNearRough, _TerrainSeed + 9.0, drift, row);
-                float nearMask = BelowLine(tp.y, nearLine, 0.0) * saturate(_HillAlpha);
+                float nearMask = BelowLine(tp.y, nearLine) * saturate(_HillAlpha);
 
-                float3 col;
-
-                if (nearMask < 1.0)
-                {
-                    float3 ro = float3(0.0, 0.0, 0.0);
-                    float3 rd = normalize(float3(
-                        (pixelUV.x * 2.0 - 1.0) * aspect * 0.6,
-                        pixelUV.y * 2.0 - 1.0 + _HorizonHeight,
-                        1.0
-                    ));
-
+                float3 col = float3(0,0,0);
+                if (nearMask < 1.0) {
+                    float3 rd = normalize(float3((pixelUV.x * 2.0 - 1.0) * aspect * 0.6, pixelUV.y * 2.0 - 1.0 + _HorizonHeight, 1.0));
                     float twilight = (1.0 - smoothstep(0.0, 0.30, abs(sunDir.y))) * _TwilightStrength;
 
                     float2 sunUV = float2(sunDir.x, sunDir.y) * 0.5 + 0.5;
-                    if (_UseGlobalSun > 0.5)
-                        sunUV = 0.5 + (sunUV - 0.5) * _SunScreenScale;
+                    if (_UseGlobalSun > 0.5) sunUV = 0.5 + (sunUV - 0.5) * _SunScreenScale;
                     float sunDist = length((pixelUV - sunUV) * float2(aspect, 1.0));
                     float disk = 1.0 - smoothstep(_SunSize * 0.65, _SunSize, sunDist);
                     float halo = exp(-sunDist / max(_SunGlowSize, 0.0001));
 
                     float3 moonDir = -sunDir;
                     float2 moonUV = float2(moonDir.x, moonDir.y) * 0.5 + 0.5;
-                    if (_UseGlobalSun > 0.5)
-                        moonUV = 0.5 + (moonUV - 0.5) * _SunScreenScale;
+                    if (_UseGlobalSun > 0.5) moonUV = 0.5 + (moonUV - 0.5) * _SunScreenScale;
                     float moonDist = length((pixelUV - moonUV) * float2(aspect, 1.0));
                     float moonDisk = 1.0 - smoothstep(_MoonSize * 0.65, _MoonSize, moonDist);
                     float moonHalo = exp(-moonDist / max(_MoonGlowSize, 0.0001));
 
                     float skyHeight = rd.y * 0.5 + 0.5;
                     col = skyGradient(skyHeight, lerp(1.0, dayness, _NightStrength));
-
                     float horizonMask = 1.0 - smoothstep(0.0, 0.42, skyHeight - 0.5);
                     col = lerp(col, col * _TwilightColor.rgb, twilight * horizonMask);
 
-                    float t0 = (_CloudHeight - ro.y) / rd.y;
-                    float t1 = (_CloudHeight + _CloudThickness - ro.y) / rd.y;
-
-                    if (rd.y <= 0.001)
-                    {
-                        t0 = -1.0;
-                        t1 = -1.0;
-                    }
+                    float t0 = _CloudHeight / rd.y;
+                    float t1 = (_CloudHeight + _CloudThickness) / rd.y;
+                    if (rd.y <= 0.001) { t0 = -1.0; t1 = -1.0; }
 
                     float transmittance = 1.0;
-
-                    if (t1 > 0.0 && t0 > 0.0)
-                    {
-                        int steps = clamp((int)_MarchSteps, 1, 4);
+                    if (t1 > 0.0 && t0 > 0.0) {
+                        int steps = clamp((int)_MarchSteps, 1, 8);
                         float stepLength = (t1 - t0) / (float)steps;
-                        float3 scattered = float3(0.0, 0.0, 0.0);
+                        float3 scattered = float3(0,0,0);
 
-                        for (int i = 0; i < 4; i++)
-                        {
-                            if (i >= steps)
-                                break;
 
+                        for (int i = 0; i < 8; i++) {
+                            if (i >= steps) break;
                             float t = t0 + stepLength * ((float)i + 0.5);
-                            float3 pos = ro + rd * t;
-                            float seed = rnd((float)i + 1.0);
-                            float d = cloudDensity(pos, time, seed);
-
-                            if (d <= 0.001)
-                                continue;
-
-                            float3 lightPos = pos + sunDir * (_CloudThickness * 0.8);
-                            float lightDens = cloudShadowDensity(lightPos, time, seed + 0.5);
-                            float light = exp(-lightDens * _LightScatter);
-
+                            float3 pos = rd * t;
+                            float d = cloudDensity(pos, time);
+                            if (d <= 0.001) continue;
+                            float light = exp(-d * _LightScatter);
                             float3 ambient = lerp(_CloudBase.rgb, _CloudTop.rgb, light);
                             float3 lit = ambient + _CloudLight.rgb * light * 1.5;
                             lit = lerp(_CloudBase.rgb, lit, 0.7);
-
                             float haze = smoothstep(_FadeStart, _FadeEnd, length(pos)) * _FarDarken;
                             lit = lerp(lit, _CloudFar.rgb, haze) * nightTint;
 
                             float a = 1.0 - exp(-d * stepLength * 1.5);
                             scattered += transmittance * a * lit;
                             transmittance *= 1.0 - a;
-
-                            if (transmittance < 0.01)
-                                break;
+                            if (transmittance < 0.01) break;
                         }
-
                         col = col * transmittance + scattered;
                     }
 
                     float belowDepth = max(_BelowFade, 0.001);
                     float sunUp = 1.0 - smoothstep(0.0, belowDepth, -sunDir.y);
                     float moonUp = 1.0 - smoothstep(0.0, belowDepth, -moonDir.y);
-
                     col += _SunColor.rgb * (_SunIntensity * disk + _SunGlow * halo) * input.sunMoonVis.x * sunUp;
                     col += _MoonColor.rgb * (_MoonIntensity * moonDisk + _MoonGlow * moonHalo) * input.sunMoonVis.y * moonUp;
                 }
-                else
-                {
-                    col = float3(0.0, 0.0, 0.0);
-                }
 
-                float3 nearFill = float3(0.0, 0.0, 0.0);
-                if (nearMask > 0.0)
-                {
+                float3 nearFill = float3(0,0,0);
+                if (nearMask > 0.0) {
                     nearFill = HillFill(tpx, _HillNearColor.rgb, _HillNearScale * _FillFreq, _TerrainSeed + 31.0, fillX, fillY);
                     nearFill = FadeBelow(nearFill, tpx.y, nearLine, _HillFadeDepth) * nightTint;
                 }
-
-                // Tree rendering on sky and background
                 float maxTreeReach = _TerrainBase + _HillNearHeight * 0.6 + _TreeHeight * 1.5 + 0.1;
-                if (tpx.y <= maxTreeReach && _TreeAlpha > 0.001)
-                {
+                if (tpx.y <= maxTreeReach && _TreeAlpha > 0.001) {
                     float treeMask = TreeMask(tpx, drift, row);
                     float treeAlpha = treeMask * saturate(_TreeAlpha);
-                    if (treeAlpha > 0.0)
-                    {
+                    if (treeAlpha > 0.0) {
                         float3 treeBase = nearMask > 0.0 ? nearFill : FadeBelow(HillFill(tpx, _HillNearColor.rgb, _HillNearScale * _FillFreq, _TerrainSeed + 31.0, fillX, fillY), tpx.y, nearLine, _HillFadeDepth) * nightTint;
                         col = lerp(col, treeBase * _TreeDark, treeAlpha);
                     }
-
-                    if (_TreeBevel > 0.001 && treeAlpha > 0.0)
-                    {
-                        float tth = max(_TreeThick, 1.0);
-                        float qXm = 1.0 - TreeMask(tpx - float2(tth * px.x, 0.0), drift, row);
-                        float qXp = 1.0 - TreeMask(tpx + float2(tth * px.x, 0.0), drift, row);
-                        float qYm = 1.0 - TreeMask(tpx - float2(0.0, tth * px.y), drift, row);
-                        float qYp = 1.0 - TreeMask(tpx + float2(0.0, tth * px.y), drift, row);
-                        float treeEdge = max(max(qXm, qXp), max(qYm, qYp)) * treeAlpha;
-
-                        if (treeEdge > 0.0)
-                        {
-                            float2 tg = float2(qXp - qXm, qYp - qYm);
-                            float2 tw = float2(tg.x * aspect, tg.y);
-                            float2 tn = tw / max(length(tw), 0.0001);
-                            float tf = saturate(dot(tn, sunDir.xy));
-                            col += _TreeBevelColor.rgb * treeEdge * tf * _TreeBevel * saturate(dayness);
-                        }
-                    }
                 }
 
-                if (nearMask > 0.0)
-                {
-                    float nearLineXm = RidgeLine(tp + float2(-hth * px.x, 0.0), _TerrainBase, _HillNearHeight, _HillNearScale, _HillNearRough, _TerrainSeed + 9.0, drift, row);
-                    float nearLineXp = RidgeLine(tp + float2(hth * px.x, 0.0), _TerrainBase, _HillNearHeight, _HillNearScale, _HillNearRough, _TerrainSeed + 9.0, drift, row);
-                    nearFill += HillBevel(tp.y, hth * px.y, nearLine, nearLineXm, nearLineXp,
-                                          aspect, sunDir.xy, dayness, _HillBevel, _HillBevelColor.rgb);
-                    col = lerp(col, nearFill, nearMask);
-                }
-
-                // Front hill blending
-                if (frontMask > 0.0)
-                {
-                    float frontLineXm = RidgeLine(ftp + float2(-hth * px.x, 0.0), _FrontBase, _FrontHeight, _FrontScale, _FrontRough, _TerrainSeed + 53.0, drift, row);
-                    float frontLineXp = RidgeLine(ftp + float2(hth * px.x, 0.0), _FrontBase, _FrontHeight, _FrontScale, _FrontRough, _TerrainSeed + 53.0, drift, row);
+                if (nearMask > 0.0) col = lerp(col, nearFill, nearMask);
+                if (frontMask > 0.0) {
                     float3 frontFill = HillFill(ftpx, _FrontColor.rgb, _FrontScale * _FillFreq, _TerrainSeed + 61.0, fillX, fillY);
                     frontFill = FadeBelow(frontFill, ftpx.y, frontLine, _HillFadeDepth) * nightTint;
-                    frontFill += HillBevel(ftp.y, hth * px.y, frontLine, frontLineXm, frontLineXp,
-                                           aspect, sunDir.xy, dayness, _HillBevel, _HillBevelColor.rgb);
                     col = lerp(col, frontFill, frontMask);
                 }
 
@@ -823,6 +393,5 @@ Shader "Diesel/VolumetricClouds"
             ENDHLSL
         }
     }
-
     Fallback Off
 }

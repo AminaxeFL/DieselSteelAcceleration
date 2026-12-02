@@ -1137,6 +1137,12 @@ MonoBehaviour:
   breakSecretClip: {fileID: 8300000, guid: 5b310a73171bbd347b2b037788ff0f88, type: 3}
   secretChance: 0.05
   breakVolume: 1
+  hitstopDuration: 0.06
+  slowMoScale: 0.2
+  slowMoDuration: 1.6
+  slowMoRecoverTime: 0.6
+  wheelScatterImpulse: 6
+  chassisBreakImpulse: 160
 --- !u!114 &5098575060318437884
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1422,6 +1428,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8f0852eeb5291b84bacf10f7d0cadef3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ParticleSys
+  smokeMaterialAsset: {fileID: 2100000, guid: db4eb558fcf0dfe42ad7cb85d4739c81, type: 2}
   partRate: 2.5
   partMax: 2000
   startSpeed: 1.7

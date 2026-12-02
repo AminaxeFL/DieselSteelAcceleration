@@ -4,15 +4,12 @@
     {
         _Radius    ("Радиус", Range(0.05, 1)) = 0.5
         _Roundness ("Объём", Range(0, 1)) = 0.85
-        _Steps     ("Шагов марча", Range(2, 12)) = 6
-
         _Density   ("Плотность", Range(0, 4)) = 1.6
         _Softness  ("Мягкость края", Range(0.001, 0.4)) = 0.12
-        _LightDir  ("Направление света", Vector) = (0.45, 0.6, 0.66)
+        _LightDir  ("Направление света", Vector) = (0.45, 0.6, 0.66, 0)
         _Ambient   ("Ambient", Range(0, 1)) = 0.35
         _Rim       ("Rim", Range(0, 1)) = 0.35
         _PixelSize ("Пикселизация", Range(1, 32)) = 1
-        _Seed      ("Сид", Float) = 0
     }
 
     SubShader
@@ -43,84 +40,82 @@
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
+            CBUFFER_START(UnityPerMaterial)
+                float  _Radius;
+                float  _Roundness;
+                float  _Density;
+                float  _Softness;
+                float4 _LightDir;
+                float  _Ambient;
+                float  _Rim;
+                float  _PixelSize;
+            CBUFFER_END
+
             struct Attributes
             {
                 float4 positionOS : POSITION;
                 float2 uv : TEXCOORD0;
                 float4 color : COLOR;
-                UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
                 float2 uv : TEXCOORD0;
+                half3 lightDir : TEXCOORD1;
                 half4 color : COLOR;
-                UNITY_VERTEX_OUTPUT_STEREO
             };
-
-            float  _Radius;
-            float  _Roundness;
-            int    _Steps;
-            float  _Density;
-            float  _Softness;
-            float4 _LightDir;
-            float  _Ambient;
-            float  _Rim;
-            float  _PixelSize;
-            float  _Seed;
-
-            float Hash11(float n)
-            {
-                n = n - floor(n / 1024.0) * 1024.0;
-                return frac(sin(n) * 43758.5453123);
-            }
 
             Varyings Vert(Attributes input)
             {
                 Varyings output;
-                UNITY_SETUP_INSTANCE_ID(input);
-                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
-
                 output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
                 output.uv = input.uv;
                 output.color = input.color;
+                output.lightDir = (half3)normalize(_LightDir.xyz);
                 return output;
             }
 
             half4 Frag(Varyings input) : SV_Target
             {
                 float R = max(_Radius, 0.001);
-
-                float grid = max(floor(_PixelSize + 0.5), 1.0);
-                float2 puv = (floor(input.uv * grid) + 0.5) / grid;
-
-                float2 p = (puv - 0.5) / R;
-                float rq = length(p);
                 float edge = max(_Softness, 0.001);
 
-                if (rq > 1.0 + edge * 2.0)
+                float2 puv = input.uv;
+                if (_PixelSize > 1.5)
+                {
+                    float grid = floor(_PixelSize + 0.5);
+                    puv = (floor(input.uv * grid) + 0.5) / grid;
+                }
+
+                float2 p = (puv - 0.5) / R;
+                float rq2 = dot(p, p);
+
+                float outer = 1.0 + edge * 2.0;
+                if (rq2 > outer * outer)
                     discard;
+
+                float rq = sqrt(rq2);
+                float zs = sqrt(max(0.0, 1.0 - rq2));
 
                 float depth = max(_Roundness, 0.001);
-                float zs = sqrt(max(0.0, 1.0 - rq * rq));
                 float body = saturate(zs * depth * _Density * 2.2);
                 float cover = saturate(1.0 - (rq - 1.0) / edge);
+                half alpha = (half)(body * cover) * input.color.a;
 
-                float alpha = body * cover * input.color.a;
-
-                if (alpha <= 0.002)
+                if (alpha <= 0.002h)
                     discard;
 
-                float3 normal = normalize(float3(p, zs));
-                float3 lightDir = normalize(_LightDir.xyz);
-                float ndl = saturate(dot(normal, lightDir));
+                float3 n = float3(p, zs);
+                float invLen = rsqrt(max(dot(n, n), 1e-5));
+                half ndl = saturate((half)(dot(n, input.lightDir) * invLen));
 
-                float diffuse = lerp(_Ambient, 1.0, ndl);
-                float rim = pow(1.0 - saturate(zs), 3.0) * _Rim;
+                half diffuse = lerp((half)_Ambient, 1.0h, ndl);
+                half r = 1.0h - saturate((half)zs);
+                half rim = r * r * r * (half)_Rim;
 
-                float3 tint = input.color.rgb;
-                float3 rgb = tint * diffuse + tint * rim;
+                half3 tint = input.color.rgb;
+                half3 rgb = tint * (diffuse + rim);
 
                 return half4(rgb, alpha);
             }
