@@ -403,7 +403,7 @@ public class CarUpgrade : MonoBehaviour
 
         if (show)
         {
-            howMuchCostsText.text = GetUpgradeCost(hoveredLevel).ToString("0");
+            howMuchCostsText.text = $"{GetUpgradeCost(hoveredLevel).ToString("0")}$";
 
             Vector2 screenPos = Pointer.current.position.ReadValue();
             Vector3 worldPos = Camera.main.ScreenToWorldPoint(new Vector3(screenPos.x, screenPos.y, 0f));
