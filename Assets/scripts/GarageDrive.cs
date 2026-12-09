@@ -1,6 +1,7 @@
 using System.Collections;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Audio;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
 
@@ -14,6 +15,7 @@ public class GarageDrive : MonoBehaviour
     [SerializeField] private SceneLoader sceneLoader;
     [SerializeField] private float transitionDelay = 0.5f;
     [SerializeField] private AudioClip engineStartClip;
+    [SerializeField] private AudioMixerGroup sfxMixerGroup;
     [SerializeField] private float engineStartVolume = 1f;
     [SerializeField] private Camera garageCamera;
     [SerializeField] private float zoomInAmount = 0.8f;
@@ -68,6 +70,9 @@ public class GarageDrive : MonoBehaviour
         DontDestroyOnLoad(soundObject);
         AudioSource audioSource = soundObject.AddComponent<AudioSource>();
         audioSource.spatialBlend = 0f;
+        if (sfxMixerGroup != null)
+            audioSource.outputAudioMixerGroup = sfxMixerGroup;
+
         audioSource.PlayOneShot(engineStartClip, engineStartVolume);
         Destroy(soundObject, engineStartClip.length);
     }

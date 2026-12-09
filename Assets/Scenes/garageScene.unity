@@ -2096,6 +2096,7 @@ MonoBehaviour:
   sceneLoader: {fileID: 1881473261}
   transitionDelay: 0.5
   engineStartClip: {fileID: 8300000, guid: 4ffd31aac3941e44c9a13596b113c8c6, type: 3}
+  sfxMixerGroup: {fileID: 4153472799677625057, guid: be08d6dcc8b9bc848be1545f6d70d33f, type: 2}
   engineStartVolume: 1
   garageCamera: {fileID: 735326982}
   zoomInAmount: 0.8
@@ -2675,6 +2676,7 @@ MonoBehaviour:
   colorButton: {fileID: 259120134}
   upgradeClip: {fileID: 8300000, guid: a9476b60a5994eb4391664c3b7f5b78d, type: 3}
   colorClip: {fileID: 8300000, guid: 1bfe1d253c860ec40918eff1825e9f76, type: 3}
+  sfxMixerGroup: {fileID: 4153472799677625057, guid: be08d6dcc8b9bc848be1545f6d70d33f, type: 2}
   upgradeVolume: 1
   minPitch: 0.92
   maxPitch: 1.08
@@ -5894,8 +5896,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SceneLoader
   backgroundSprite: {fileID: 1245538009}
   changeSceneCooldown: 0.65
-  buttonClickClip: {fileID: 8300000, guid: 005c17cb2698dd64dab792433ff030bb, type: 3}
-  startClip: {fileID: 0}
   startClipDelay: 1
 --- !u!4 &1881473262
 Transform:
@@ -6032,7 +6032,7 @@ AudioSource:
   m_GameObject: {fileID: 1948083505}
   m_Enabled: 1
   serializedVersion: 4
-  OutputAudioMixerGroup: {fileID: 0}
+  OutputAudioMixerGroup: {fileID: -1561310396319004846, guid: be08d6dcc8b9bc848be1545f6d70d33f, type: 2}
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 8300000, guid: ff049b1cff30583498a09afd038ebdf2, type: 3}
   m_PlayOnAwake: 1

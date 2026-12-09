@@ -644,6 +644,7 @@ MonoBehaviour:
   slowMoRecoverTime: 0.6
   wheelScatterImpulse: 6
   chassisBreakImpulse: 160
+  sfxMixerGroup: {fileID: 4153472799677625057, guid: be08d6dcc8b9bc848be1545f6d70d33f, type: 2}
 --- !u!114 &6141788909341210788
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -827,7 +828,7 @@ AudioSource:
   m_GameObject: {fileID: 2222332737859726678}
   m_Enabled: 1
   serializedVersion: 4
-  OutputAudioMixerGroup: {fileID: 24300002, guid: be08d6dcc8b9bc848be1545f6d70d33f, type: 2}
+  OutputAudioMixerGroup: {fileID: 4153472799677625057, guid: be08d6dcc8b9bc848be1545f6d70d33f, type: 2}
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 8300000, guid: 8ae05c8e0800da44a8ddda7497c5fb20, type: 3}
   m_PlayOnAwake: 0

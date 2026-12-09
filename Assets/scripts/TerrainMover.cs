@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Audio; // Добавлено для работы с микшером
 
 public class TerrainMover : MonoBehaviour
 {
@@ -28,6 +29,8 @@ public class TerrainMover : MonoBehaviour
     [SerializeField] private float dieFadeDuration = 0.8f;
     [SerializeField] private float cashReward = 2f;
     [SerializeField] private float carDamageAmount = 25f;
+    [SerializeField] private AudioMixerGroup sfxMixerGroup;
+    private AudioSource sfxSource;
 
     private TerrainGenerator terrain;
     private Transform follow;
@@ -54,6 +57,16 @@ public class TerrainMover : MonoBehaviour
         boxCollider = GetComponent<BoxCollider2D>();
         spriteRenderer = GetComponent<SpriteRenderer>();
         halfHeight = boxCollider.size.y * 0.5f * Mathf.Abs(transform.lossyScale.y);
+
+
+        sfxSource = GetComponent<AudioSource>();
+        sfxSource = gameObject.AddComponent<AudioSource>();
+
+        sfxSource.playOnAwake = false;
+        sfxSource.spatialBlend = 0f;
+        sfxSource.rolloffMode = AudioRolloffMode.Linear;
+
+            sfxSource.outputAudioMixerGroup = sfxMixerGroup;
     }
 
     private void Update()
@@ -188,13 +201,13 @@ public class TerrainMover : MonoBehaviour
         carDamage.Damage(carDamageAmount);
 
         if (alwaysHitClip)
-            AudioSource.PlayClipAtPoint(alwaysHitClip, transform.position, hitVolume);
+            sfxSource.PlayOneShot(alwaysHitClip, hitVolume);
 
         if (randomHitClips.Length > 0)
         {
             AudioClip clip = randomHitClips[Random.Range(0, randomHitClips.Length)];
             if (clip)
-                AudioSource.PlayClipAtPoint(clip, transform.position, hitVolume);
+                sfxSource.PlayOneShot(clip, hitVolume);
         }
 
         GameObject blood = Instantiate(bloodPrefab, transform.position, Quaternion.identity);

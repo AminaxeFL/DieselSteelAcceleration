@@ -173,6 +173,7 @@ MonoBehaviour:
   - {fileID: 5925205150285562902, guid: c4d085d1541431e458a2f8b17e5be86f, type: 3}
   - {fileID: -9123430577262156615, guid: 880cbc51c7b984d44841056db2631c08, type: 3}
   - {fileID: -9123430577262156615, guid: 880cbc51c7b984d44841056db2631c08, type: 3}
+  hitGoreChance: 0.35
   bloodPrefab: {fileID: 7122121133380122978, guid: aa45bfc8dab1035438cc8483212a009c, type: 3}
   alwaysHitClip: {fileID: 8300000, guid: 89b6c570d633f944488ab4f14e9af1a7, type: 3}
   randomHitClips:
@@ -182,3 +183,14 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 92281f8674f829440b6430fe019feac4, type: 3}
   - {fileID: 8300000, guid: e13d832152b1a89448ab1b6875c56e80, type: 3}
   hitVolume: 1
+  dieLaunchSpeed: 11
+  minDieAngle: 15
+  maxDieAngle: 40
+  dieGroundFriction: 18
+  dieSpinMin: -540
+  dieSpinMax: -240
+  dieFadeDelay: 0.5
+  dieFadeDuration: 0.8
+  cashReward: 2
+  carDamageAmount: 25
+  sfxMixerGroup: {fileID: 4153472799677625057, guid: be08d6dcc8b9bc848be1545f6d70d33f, type: 2}
