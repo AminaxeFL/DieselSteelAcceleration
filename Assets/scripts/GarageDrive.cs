@@ -37,7 +37,6 @@ public class GarageDrive : MonoBehaviour
     {
         if (started || !CarUpgrade.IsCarUnlocked(CarUpgrade.SelectedCarIndex))
             return;
-
         started = true;
         EngineStarted = true;
         PlayEngineStartSound();
