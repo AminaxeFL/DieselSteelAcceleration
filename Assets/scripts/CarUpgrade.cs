@@ -2,6 +2,7 @@ using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Audio;
 
 public class CarUpgrade : MonoBehaviour
 {
@@ -15,7 +16,6 @@ public class CarUpgrade : MonoBehaviour
     [SerializeField] private float wheelStaggerDelay = 0.08f;
     [SerializeField] private float baseUpgradeCost = 100f;
     [SerializeField] private float costMultiplier = 1.2f;
-
     [SerializeField] private int maxLevel = 101;
     [SerializeField] private Sprite[] upgradeLineSprites = new Sprite[4];
     [SerializeField] private SpriteRenderer engineLine;
@@ -37,6 +37,7 @@ public class CarUpgrade : MonoBehaviour
     [SerializeField] private SpriteButton colorButton;
     [SerializeField] private AudioClip upgradeClip;
     [SerializeField] private AudioClip colorClip;
+    [SerializeField] private AudioMixerGroup sfxMixerGroup;
     [SerializeField] private float upgradeVolume = 1f;
     [SerializeField] private float minPitch = 0.92f;
     [SerializeField] private float maxPitch = 1.08f;
@@ -112,6 +113,7 @@ public class CarUpgrade : MonoBehaviour
         audioSource = gameObject.AddComponent<AudioSource>();
         audioSource.playOnAwake = false;
         audioSource.spatialBlend = 0f;
+        audioSource.outputAudioMixerGroup = sfxMixerGroup;
 
         GameObject car = GameObject.FindGameObjectWithTag("Target");
         BindCar(car, false);
@@ -401,7 +403,7 @@ public class CarUpgrade : MonoBehaviour
 
         if (show)
         {
-            howMuchCostsText.text = GetUpgradeCost(hoveredLevel).ToString("0");
+            howMuchCostsText.text = $"{GetUpgradeCost(hoveredLevel).ToString("0")}$";
 
             Vector2 screenPos = Pointer.current.position.ReadValue();
             Vector3 worldPos = Camera.main.ScreenToWorldPoint(new Vector3(screenPos.x, screenPos.y, 0f));

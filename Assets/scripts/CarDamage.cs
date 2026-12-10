@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.Audio;
 
 [ExecuteAlways]
 public class CarDamage : MonoBehaviour
@@ -24,6 +25,8 @@ public class CarDamage : MonoBehaviour
     [SerializeField] private float slowMoRecoverTime = 0.6f;
     [SerializeField] private float wheelScatterImpulse = 6f;
     [SerializeField] private float chassisBreakImpulse = 160f;
+
+    [SerializeField] private AudioMixerGroup sfxMixerGroup;
 
     private HingeJoint2D kopotHinge;
     private FixedJoint2D kopotFixed;
@@ -53,6 +56,7 @@ public class CarDamage : MonoBehaviour
             audioSource = gameObject.AddComponent<AudioSource>();
             audioSource.playOnAwake = false;
             audioSource.spatialBlend = 0f;
+            audioSource.outputAudioMixerGroup = sfxMixerGroup;
         }
     }
 

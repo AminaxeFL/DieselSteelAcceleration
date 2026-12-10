@@ -1,69 +1,59 @@
 using UnityEngine;
 using UnityEngine.Audio;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 public class SoundSettings : MonoBehaviour
 {
-    public AudioMixer masterMixer;
+    [SerializeField] private AudioMixer _masterMixer;
+    [SerializeField] private GameObject _settingsPanel;
+    [SerializeField] private Slider _musicSlider;
+    [SerializeField] private Slider _sfxSlider;
 
-    public Slider masterSlider;
-    public Slider musicSlider;
-    public Slider sfxSlider;
-    
-    private const string MASTER_KEY = "MasterVolume";
     private const string MUSIC_KEY = "MusicVolume";
     private const string SFX_KEY = "SFXVolume";
 
+    private void Update()
+    {
+        if (Keyboard.current.escapeKey.wasPressedThisFrame)
+        {
+            SettingsPanelActive();
+        }
+    }
+
     void Start()
     {
-        float master = PlayerPrefs.GetFloat(MASTER_KEY, 0.8f);
         float music = PlayerPrefs.GetFloat(MUSIC_KEY, 0.7f);
         float sfx = PlayerPrefs.GetFloat(SFX_KEY, 0.9f);
 
-        masterSlider.value = master;
-        musicSlider.value = music;
-        sfxSlider.value = sfx;
-
-        ApplyVolume(master, music, sfx);
-    }
-    public void SetMasterVolume(float value)
-    {
-        PlayerPrefs.SetFloat(MASTER_KEY, value);
-        masterMixer.SetFloat("MasterVol", Mathf.Log10(value) * 20);
+        _musicSlider.value = music;
+        _sfxSlider.value = sfx;
+        ApplyVolume(music, sfx);
     }
 
 
     public void SetMusicVolume(float value)
     {
+        float safeValue = Mathf.Max(value, 0.0001f);
         PlayerPrefs.SetFloat(MUSIC_KEY, value);
-        masterMixer.SetFloat("MusicVol", Mathf.Log10(value) * 20);
+        _masterMixer.SetFloat("MusicVol", Mathf.Log10(safeValue) * 20);
     }
 
     public void SetSFXVolume(float value)
     {
+        float safeValue = Mathf.Max(value, 0.0001f);
         PlayerPrefs.SetFloat(SFX_KEY, value);
-        masterMixer.SetFloat("SFXVol", Mathf.Log10(value) * 20);
+        _masterMixer.SetFloat("SFXVol", Mathf.Log10(safeValue) * 20);
     }
 
-    private void ApplyVolume(float master, float music, float sfx)
+    private void ApplyVolume(float music, float sfx)
     {
-        masterMixer.SetFloat("MasterVol", Mathf.Log10(master) * 20);
-        masterMixer.SetFloat("MusicVol", Mathf.Log10(music) * 20);
-        masterMixer.SetFloat("SFXVol", Mathf.Log10(sfx) * 20);
+        SetMusicVolume(music);
+        SetSFXVolume(sfx);
     }
 
-    // Кнопка Mute
-    public void ToggleMute(bool isMuted)
+    public void SettingsPanelActive()
     {
-        if (isMuted)
-            masterMixer.SetFloat("MasterVol", -80f);
-        else
-            SetMasterVolume(masterSlider.value);
-    }
-
-    public void SetVolume(float volume)
-    {
-        AudioListener.volume = volume;
-        PlayerPrefs.SetFloat("Volume", volume);
+        _settingsPanel.SetActive(!_settingsPanel.activeSelf);
     }
 }

@@ -130,6 +130,7 @@ MonoBehaviour:
   alphaStep: 50
   pickupClip: {fileID: 8300000, guid: cbdd7c9c7b49d1749ac317715ce2ca2a, type: 3}
   pickupVolume: 1
+  sfxMixerGroup: {fileID: 4153472799677625057, guid: be08d6dcc8b9bc848be1545f6d70d33f, type: 2}
 --- !u!114 &1331802126644761186
 MonoBehaviour:
   m_ObjectHideFlags: 0

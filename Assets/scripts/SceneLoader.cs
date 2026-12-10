@@ -6,8 +6,6 @@ public class SceneLoader : MonoBehaviour
 {
     [SerializeField] private SpriteRenderer backgroundSprite;
     [SerializeField] private float changeSceneCooldown;
-    [SerializeField] private AudioClip buttonClickClip;
-    [SerializeField] private AudioClip startClip;
     [SerializeField] private float startClipDelay = 1f;
 
     private GameObject player;
@@ -18,23 +16,10 @@ public class SceneLoader : MonoBehaviour
 
     private void Start()
     {
-        ButtonClickSound.SetClip(buttonClickClip);
         player = GameObject.FindGameObjectWithTag("Player");
         backgroundColor = backgroundSprite.color;
         currentScene = SceneManager.GetActiveScene();
         StartCoroutine(StartChangeLoadScreen());
-
-        if (startClip)
-            StartCoroutine(PlayStartClip());
-    }
-
-    private IEnumerator PlayStartClip()
-    {
-        yield return new WaitForSeconds(startClipDelay);
-        AudioSource src = gameObject.AddComponent<AudioSource>();
-        src.spatialBlend = 0f;
-        src.playOnAwake = false;
-        src.PlayOneShot(startClip);
     }
 
     private void Update()

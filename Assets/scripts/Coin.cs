@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Audio;
 
 public class Coin : MonoBehaviour
 {
@@ -7,6 +8,9 @@ public class Coin : MonoBehaviour
     [SerializeField] private float alphaStep = 50f;
     [SerializeField] private AudioClip pickupClip;
     [SerializeField] private float pickupVolume = 1f;
+
+    [SerializeField] private AudioMixerGroup sfxMixerGroup;
+    private AudioSource sfxSource;
 
     private static readonly int AlphaId = Shader.PropertyToID("_Alpha");
 
@@ -27,6 +31,14 @@ public class Coin : MonoBehaviour
         CircleCollider2D circle = gameObject.AddComponent<CircleCollider2D>();
         circle.isTrigger = true;
         circle.radius = 0.18f;
+
+        sfxSource = GetComponent<AudioSource>();
+        sfxSource = gameObject.AddComponent<AudioSource>();
+
+        sfxSource.playOnAwake = false;
+        sfxSource.spatialBlend = 0f;
+        sfxSource.rolloffMode = AudioRolloffMode.Linear;
+        sfxSource.outputAudioMixerGroup = sfxMixerGroup;
     }
 
     private void OnTriggerEnter2D(Collider2D other)
@@ -35,7 +47,9 @@ public class Coin : MonoBehaviour
             return;
 
         collected = true;
-        AudioSource.PlayClipAtPoint(pickupClip, transform.position, pickupVolume);
+        if (pickupClip)
+            sfxSource.PlayOneShot(pickupClip, pickupVolume);
+
         Money.Instance.AddMoney(1f);
 
         riseFrom = transform.position;
